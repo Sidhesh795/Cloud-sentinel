@@ -182,3 +182,7 @@ Expected:
 - MFA and isolation are returned as policy decisions, not real enforcement integrations.
 - Isolation Forest uses deterministic demo telemetry.
 - There is no real EDR, malware detection, endpoint scanning, host telemetry collection, or cloud IAM enforcement.
+
+## Windows endpoint agent
+
+Admins can enroll a Windows device from the dashboard and run its agent as a delayed-start service. The agent protects its credentials with DPAPI and reports antivirus status alongside endpoint posture. [Installation and VM acceptance test](docs/AGENT_INSTALL.md)

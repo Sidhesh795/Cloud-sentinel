@@ -15,4 +15,5 @@ frontend/test-results/
 .phase*-work/
 phase*-handoff.md
 *.pfx
-
+/build/
+/dist/

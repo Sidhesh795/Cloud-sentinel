@@ -28,7 +28,7 @@ APP_ENV, DEMO_MODE, JWT_SECRET, DATABASE_URL, ALLOWED_ORIGINS, COOKIE_DOMAIN, RE
 5. (Done in phase 8) MongoDB path removed.
 6. Browser sessions are not bound to a specific device (verify uses user's most recent device).
 7. (Done in phase 8) Anomaly model trains in-process at startup; no pickle.
-8. Agent: Windows service + signed .exe, DPAPI credential store; Defender-only AV detection.
+8. Phase 9 adds a LocalSystem service, machine-scope DPAPI credential storage, Security Center antivirus inventory with Defender fallback, and an optionally signed Windows executable. Real-Windows VM acceptance, a trusted signing certificate, and MSI packaging remain open.
 9. Verify the Phase 7 operations workflows on staging.
 
 ## Dev

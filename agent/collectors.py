@@ -1,4 +1,5 @@
 import json
+import os
 import platform
 import re
 import shutil
@@ -6,10 +7,18 @@ import subprocess
 from datetime import datetime, timezone
 
 from agent import __version__
+from agent.secure_store import system_tool
 
 _WIN_SCRIPT = r"""
 $r=@{}
-try{$m=Get-MpComputerStatus;$r.av=@{active=[bool]$m.RealTimeProtectionEnabled;name='Microsoft Defender'}}catch{}
+try {
+    $r.products = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop |
+        Select-Object displayName,productState)
+} catch {}
+try {
+    $m = Get-MpComputerStatus -ErrorAction Stop
+    $r.av = @{active=$m.RealTimeProtectionEnabled;name='Microsoft Defender';signature_age=$m.AntivirusSignatureAge}
+} catch {}
 try{$r.fw=@(Get-NetFirewallProfile|ForEach-Object{[bool]$_.Enabled})}catch{}
 try{$h=Get-HotFix|Where-Object{$_.InstalledOn}|Sort-Object InstalledOn -Descending|Select-Object -First 1;if($h){$r.hotfix=$h.InstalledOn.ToUniversalTime().ToString('o')}}catch{}
 try{$v=Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop;$r.bitlocker=[string]$v.ProtectionStatus}catch{}
@@ -47,8 +56,34 @@ def _days_since(iso: str | None) -> int | None:
     return max(0, (datetime.now(timezone.utc) - when).days)
 
 
+def decode_product_state(value):
+    if not isinstance(value, int) or not 0 <= value <= 0xffffff:
+        return None, None
+    mode = (value >> 12) & 0xf
+    signature = (value >> 4) & 0xf
+    return (mode == 1 if mode in (0, 1, 2, 3) else None,
+            signature == 0 if signature in (0, 1) else None)
+
+
+def antivirus(data):
+    products = []
+    for row in data.get("products") or []:
+        active, current = decode_product_state(row.get("productState"))
+        products.append({"name": row.get("displayName"), "active": active, "signatures_current": current})
+    defender = data.get("av")
+    if defender:
+        age = defender.get("signature_age")
+        defender = {**defender, "signatures_current": age <= 1 if isinstance(age, int) and age >= 0 else None}
+        products.append(defender)
+    builtin = {"windows defender", "microsoft defender", "microsoft defender antivirus"}
+    selected = next((p for p in products if p["active"] and (p["name"] or "").lower() not in builtin), None)
+    selected = selected or defender or next((p for p in products if p["active"]), None)
+    selected = selected or (products[0] if products else {})
+    return {**{k: selected.get(k) for k in ("active", "name", "signatures_current")}, "products": products}
+
+
 def _windows() -> dict:
-    ps = shutil.which("powershell") or shutil.which("pwsh")
+    ps = system_tool(r"WindowsPowerShell\v1.0\powershell.exe") if os.name == "nt" else shutil.which("powershell")
     raw = _run([ps, "-NoProfile", "-NonInteractive", "-Command", _WIN_SCRIPT], 60) if ps else None
     try:
         data = json.loads(raw) if raw else {}
@@ -56,13 +91,14 @@ def _windows() -> dict:
         data = {}
     fw = data.get("fw")
     bl = data.get("bitlocker")
-    av = data.get("av") or {}
+    av = antivirus(data)
     days = _days_since(data.get("hotfix"))
     return {
         "firewall_enabled": all(fw) if isinstance(fw, list) and fw else None,
         "encryption_enabled": (bl.strip().lower() in {"on", "1"}) if bl else None,
+        "antivirus": av,
         "security_product_active": av.get("active"),
-        "security_product_name": av.get("name"),
+        "security_product_name": av["name"][:80] if av.get("name") else None,
         "last_update_days": days,
     }
 
@@ -114,5 +150,6 @@ def collect() -> dict:
             "agent_version": __version__,
             "collected_at": datetime.now(timezone.utc).isoformat(),
             "unknown_signals": unknown,
+            **({"antivirus": signals["antivirus"]} if "antivirus" in signals else {}),
         },
     }
