@@ -8,7 +8,7 @@ Phase 1 inspection found an empty workspace at:
 C:\Users\Nihal\Desktop\AZTMM
 ```
 
-Phase 2 added the backend and database foundation. Phase 3 added telemetry ingestion, dynamic posture/tag evaluation, Isolation Forest behavioral anomaly detection, and transparent risk scoring. Phase 4 added the Adaptive Zero Trust policy engine, gateway orchestration, access decision persistence, audit events, and resource-level access APIs. Phase 5 added the React/Vite/Tailwind dashboard that displays backend-authored risk, posture, access, and audit data. Phase 6 added a deterministic account-compromise simulation, reset/status APIs, staged frontend demo flow, containment summary, and blast-radius visualization. V1.1 adds the real-world control-plane foundation: organization context, admin user lifecycle APIs, device registration/heartbeat/posture ingestion, and optional MongoDB Atlas persistence.
+Phase 2 added the backend and database foundation. Phase 3 added telemetry ingestion, dynamic posture/tag evaluation, Isolation Forest behavioral anomaly detection, and transparent risk scoring. Phase 4 added the Adaptive Zero Trust policy engine, gateway orchestration, access decision persistence, audit events, and resource-level access APIs. Phase 5 added the React/Vite/Tailwind dashboard that displays backend-authored risk, posture, access, and audit data. Phase 6 added a deterministic account-compromise simulation, reset/status APIs, staged frontend demo flow, containment summary, and blast-radius visualization. V1.1 adds the real-world control-plane foundation: organization context, admin user lifecycle APIs, and device registration, heartbeat, and posture ingestion.
 
 ## Target Project Layout
 
@@ -121,17 +121,6 @@ Seed data includes:
 - Users: `admin01`, `developer01`, `employee01`, `analyst01`
 - Applications: Email, HR Portal, Cloud Storage, Customer Database, Admin Console, Analytics Service
 - Clouds: AWS, Azure, GCP
-
-MongoDB collections introduced in V1.1:
-
-- `organizations`
-- `users`
-- `devices`
-- `applications`
-- `telemetry`
-- `security_events`
-
-MongoDB writes use PyMongo repositories under `backend/db/repositories/`. If MongoDB is unavailable, the FastAPI process remains available and the SQLite demo continues to work.
 
 ### Security Modules
 

@@ -23,13 +23,11 @@ Implemented:
 - Organization model with tenant-aware IDs
 - Admin user management APIs and UI
 - Device registration, heartbeat, posture ingestion, and device dashboard
-- Optional MongoDB Atlas cloud persistence layer using PyMongo
-- MongoDB health endpoint and clean MongoDB demo seed process
+- Postgres on Render is the production database (done)
 - Source distinction for telemetry and events: `SIMULATION`, `AGENT`, and `CONTROL_PLANE`
 
 Planned after V1.1:
 
-- Full migration of every read/write workflow to MongoDB-native repositories
 - Production-grade migrations and external secret management
 
 ## V1.2

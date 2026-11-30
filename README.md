@@ -25,7 +25,6 @@ V1.1 real-world control-plane foundation in progress.
 
 - FastAPI backend, SQLite demo/fallback database, JWT authentication
 - Organization, admin user management, device registration, heartbeat, and posture APIs
-- Optional MongoDB Atlas cloud persistence foundation with PyMongo
 - Telemetry, posture tags, Isolation Forest behavioral anomaly detection
 - Transparent risk engine
 - Zero Trust Gateway and Adaptive Policy Engine
@@ -37,7 +36,7 @@ This is a controlled demo simulation. It does not execute malware, scan the host
 
 ## Technology Stack
 
-- Backend: Python, FastAPI, Pydantic, SQLAlchemy, SQLite, PyMongo
+- Backend: Python, FastAPI, Pydantic, SQLAlchemy, SQLite, Postgres
 - Auth: JWT, bcrypt password hashing
 - AI/ML: scikit-learn Isolation Forest
 - Frontend: React, Vite, Tailwind CSS, Recharts, Lucide React, Axios
@@ -75,13 +74,11 @@ cd "C:\Users\SIDHESH\OneDrive - vupune.ac.in\Desktop\cloudsentinel"
 Configuration:
 
 ```text
-DATA_STORE=sqlite
-MONGODB_URI=
-MONGODB_DATABASE=cloudsentinel
+DATABASE_URL=
 JWT_SECRET=
 ```
 
-SQLite is the dev/demo store; production uses Postgres via `DATABASE_URL`.
+SQLite is the default store for development and demos. In production, set `DATABASE_URL` to the Postgres connection URL.
 
 Backend URLs:
 
