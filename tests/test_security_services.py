@@ -127,3 +127,10 @@ def test_attack_like_state_calculates_high_or_critical_risk():
     assert risk.risk_level in {"HIGH", "CRITICAL"}
     assert risk.risk_score >= 60
     assert risk.reasons
+
+
+def test_isolation_forest_flags_sample_below_heuristic_thresholds():
+    sample = telemetry(requests_per_minute=16, data_download_mb=35, access_frequency=4, login_hour=14)
+    result = assess_behavior(sample)
+    assert result.is_anomaly
+    assert result.behavior_risk == 70
