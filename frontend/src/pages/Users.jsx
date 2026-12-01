@@ -5,7 +5,7 @@ import { riskTone } from "../utils/format.js";
 
 const blankUser = {
   username: "",
-  password: "CloudDemo123!",
+  password: "",
   email: "",
   display_name: "",
   role: "EMPLOYEE",
@@ -45,6 +45,18 @@ export default function Users({ operator, data, onSelectUser, onCreateUser, onUp
           <input className="focus-ring rounded-md border border-sentinel-border bg-sentinel-panel2 px-3 py-2 text-sm text-white" placeholder="Username" value={draft.username} onChange={(e) => updateDraft("username", e.target.value)} />
           <input className="focus-ring rounded-md border border-sentinel-border bg-sentinel-panel2 px-3 py-2 text-sm text-white" placeholder="Display name" value={draft.display_name} onChange={(e) => updateDraft("display_name", e.target.value)} />
           <input className="focus-ring rounded-md border border-sentinel-border bg-sentinel-panel2 px-3 py-2 text-sm text-white" placeholder="Email" value={draft.email} onChange={(e) => updateDraft("email", e.target.value)} />
+          <input
+            className="focus-ring rounded-md border border-sentinel-border bg-sentinel-panel2 px-3 py-2 text-sm text-white"
+            type="password"
+            aria-label="New user password"
+            placeholder="Password (8–128 characters)"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            value={draft.password}
+            onChange={(e) => updateDraft("password", e.target.value)}
+          />
           <select className="focus-ring rounded-md border border-sentinel-border bg-sentinel-panel2 px-3 py-2 text-sm text-white" value={draft.role} onChange={(e) => updateDraft("role", e.target.value)}>
             <option>EMPLOYEE</option>
             <option>DEVELOPER</option>
