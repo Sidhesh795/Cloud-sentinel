@@ -102,10 +102,12 @@ def ip_limit(scope: str, limit_attr: str, window: int = 60):
             with limiter._lock:
                 cutoff = time.monotonic() - window
                 prior = sum(t > cutoff for t in limiter._hits.get(key, ()))
+            chain = request.headers.get("x-forwarded-for", "").split(",")[-4:]
+            tags = [_address_tag(part.strip()) for part in chain if part.strip()]
             logging.getLogger("uvicorn.error").info(
-                "staging_login_limit pid=%d client=%s peer=%s enabled=%s limit=%d prior=%d hops=%d",
+                "staging_login_limit pid=%d client=%s peer=%s enabled=%s limit=%d prior=%d hops=%d chain_tail=%s",
                 os.getpid(), _address_tag(address), _address_tag(request.client.host if request.client else "unknown"),
-                config.RATE_LIMIT_ENABLED, limit, prior, config.TRUSTED_PROXY_HOPS,
+                config.RATE_LIMIT_ENABLED, limit, prior, config.TRUSTED_PROXY_HOPS, ",".join(tags),
             )
         limiter.check(key, limit, window)
 
