@@ -1,3 +1,7 @@
+import hashlib
+import hmac
+import logging
+import os
 import threading
 import time
 from collections import deque
@@ -67,6 +71,14 @@ def too_many(wait: int) -> HTTPException:
 
 limiter = RateLimiter()
 
+# Temporary staging observation. Never log addresses or reuse the key across workers.
+_diag_key = os.urandom(32)
+_diag_until = time.monotonic() + 3600
+
+
+def _address_tag(address: str) -> str:
+    return hmac.new(_diag_key, address.encode(), hashlib.sha256).hexdigest()[:12]
+
 
 def client_ip(request: Request) -> str:
     """Client IP. With TRUSTED_PROXY_HOPS=N, takes the Nth-from-last X-Forwarded-For entry (spoof-safe)."""
@@ -82,7 +94,20 @@ def ip_limit(scope: str, limit_attr: str, window: int = 60):
     """FastAPI dependency: per-IP limit for a scope; limit read from config at request time."""
 
     def dep(request: Request) -> None:
-        limiter.check(f"{scope}:ip:{client_ip(request)}", getattr(config, limit_attr), window)
+        address = client_ip(request)
+        key = f"{scope}:ip:{address}"
+        limit = getattr(config, limit_attr)
+        if (scope == "login" and os.getenv("RENDER_SERVICE_ID") == "srv-dbf1v9qvcj2c73ehu5a0"
+                and time.monotonic() < _diag_until):
+            with limiter._lock:
+                cutoff = time.monotonic() - window
+                prior = sum(t > cutoff for t in limiter._hits.get(key, ()))
+            logging.getLogger("uvicorn.error").info(
+                "staging_login_limit pid=%d client=%s peer=%s enabled=%s limit=%d prior=%d hops=%d",
+                os.getpid(), _address_tag(address), _address_tag(request.client.host if request.client else "unknown"),
+                config.RATE_LIMIT_ENABLED, limit, prior, config.TRUSTED_PROXY_HOPS,
+            )
+        limiter.check(key, limit, window)
 
     return dep
 
