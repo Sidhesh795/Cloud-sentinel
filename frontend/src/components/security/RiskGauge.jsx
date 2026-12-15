@@ -8,7 +8,7 @@ export default function RiskGauge({ score = 0, level = "LOW", size = "large" }) 
   return (
     <div className="flex items-center gap-5">
       <svg width={radius * 2 + 18} height={radius * 2 + 18} className="-rotate-90">
-        <circle cx={radius + 9} cy={radius + 9} r={radius} stroke="#1e3554" strokeWidth={stroke} fill="none" />
+        <circle cx={radius + 9} cy={radius + 9} r={radius} stroke="#d9d5e7" strokeWidth={stroke} fill="none" />
         <circle
           cx={radius + 9}
           cy={radius + 9}

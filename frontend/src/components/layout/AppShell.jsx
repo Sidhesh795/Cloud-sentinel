@@ -3,7 +3,7 @@ import Sidebar from "./Sidebar.jsx";
 
 export default function AppShell({ operator, page, onNavigate, applications, organization, children }) {
   return (
-    <div className="flex min-h-screen bg-sentinel-bg text-slate-100">
+    <div className="flex min-h-screen bg-sentinel-bg text-slate-900">
       <Sidebar operator={operator} current={page} onNavigate={onNavigate} />
       <div className="min-w-0 flex-1">
         <Header applications={applications} organization={organization} />

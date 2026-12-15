@@ -25,8 +25,8 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
           <div className="mb-4 flex items-start justify-between">
             <div>
               <div className="metric-label">Current Security Context</div>
-              <h2 className="mt-1 text-xl font-bold text-white">{selected?.display_name || "No user selected"}</h2>
-              <p className="text-sm text-slate-400">{selected?.username} / {selected?.role}</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-900">{selected?.display_name || "No user selected"}</h2>
+              <p className="text-sm text-slate-600">{selected?.username} / {selected?.role}</p>
             </div>
             <RiskGauge score={data.risk?.risk_score || 0} level={data.risk?.risk_level || "LOW"} />
           </div>
@@ -37,9 +37,9 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
           <div className="mb-4 flex items-center justify-between">
             <div>
               <div className="metric-label">Application Access</div>
-              <h2 className="mt-1 text-xl font-bold text-white">Resource-Level Enforcement</h2>
+              <h2 className="mt-1 text-xl font-bold text-slate-900">Resource-Level Enforcement</h2>
             </div>
-            <Badge className="border-sky-400/30 bg-sky-400/10 text-sky-300">Backend Decisions</Badge>
+            <Badge className="border-violet-400/30 bg-violet-400/10 text-violet-800">Backend Decisions</Badge>
           </div>
           <AccessMatrix matrix={matrix} onSelect={onDecisionSelect} />
         </div>
@@ -49,9 +49,9 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
 
       <section className="grid grid-cols-4 gap-4">
         <Metric icon={Users} label="Total Users" value={data.users.length} />
-        <Metric icon={AlertTriangle} label="High Risk Users" value={highRiskUsers} tone="text-orange-300" />
-        <Metric icon={Database} label="Blocked Resources" value={blocked} tone="text-red-300" />
-        <Metric icon={Shield} label="Active Incidents" value={events.filter((e) => ["HIGH", "CRITICAL"].includes(e.severity)).length} tone="text-sky-300" />
+        <Metric icon={AlertTriangle} label="High Risk Users" value={highRiskUsers} tone="text-orange-800" />
+        <Metric icon={Database} label="Blocked Resources" value={blocked} tone="text-red-800" />
+        <Metric icon={Shield} label="Active Incidents" value={events.filter((e) => ["HIGH", "CRITICAL"].includes(e.severity)).length} tone="text-violet-800" />
       </section>
 
       <section className="grid grid-cols-[1fr_1fr_1fr] gap-5">
@@ -62,11 +62,11 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
               <button
                 key={item.user.id}
                 onClick={() => onSelectUser(item.user.id)}
-                className="focus-ring flex w-full items-center justify-between rounded-md border border-sentinel-border bg-white/[0.02] px-3 py-3 text-left hover:bg-sky-400/5"
+                className="focus-ring flex w-full items-center justify-between rounded-md border border-sentinel-border bg-white/[0.02] px-3 py-3 text-left hover:bg-violet-700/5"
               >
                 <div>
-                  <div className="font-semibold text-white">{item.user.username}</div>
-                  <div className="text-xs text-slate-400">{item.user.role}</div>
+                  <div className="font-semibold text-slate-900">{item.user.username}</div>
+                  <div className="text-xs text-slate-600">{item.user.role}</div>
                 </div>
                 <Badge className={riskTone(item.risk?.risk_level)}>{item.risk?.risk_score ?? "--"} {item.risk?.risk_level}</Badge>
               </button>
@@ -81,8 +81,8 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
               <LineChart data={trend}>
                 <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
                 <YAxis stroke="#64748b" domain={[0, 100]} fontSize={11} />
-                <Tooltip contentStyle={{ background: "#0c1728", border: "1px solid #1e3554", color: "#e5eef9" }} />
-                <Line type="monotone" dataKey="risk" stroke="#38bdf8" strokeWidth={3} dot={{ fill: "#38bdf8" }} />
+                <Tooltip contentStyle={{ background: "#ffffff", border: "1px solid #d9d5e7", color: "#0f172a" }} />
+                <Line type="monotone" dataKey="risk" stroke="#7c3aed" strokeWidth={3} dot={{ fill: "#7c3aed" }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -97,8 +97,8 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
                   <span className={severityTone(event.severity)}>{event.severity}</span>
                   <span className="text-slate-500">{compactDate(event.timestamp)}</span>
                 </div>
-                <div className="mt-1 text-sm font-semibold text-slate-100">{titleCase(event.event_type)}</div>
-                <div className="text-xs text-slate-400">{event.description}</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">{titleCase(event.event_type)}</div>
+                <div className="text-xs text-slate-600">{event.description}</div>
               </div>
             ))}
           </div>
@@ -110,7 +110,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
         <div className="grid grid-cols-3 gap-4">
           {["AWS", "AZURE", "GCP"].map((cloud) => (
             <div key={cloud} className="panel-soft p-4">
-              <div className="mb-3 text-sm font-black tracking-[0.14em] text-sky-200">{cloud}</div>
+              <div className="mb-3 text-sm font-black tracking-[0.14em] text-violet-800">{cloud}</div>
               <div className="space-y-2">
                 {matrix.filter((item) => item.cloud === cloud).map((item) => (
                   <div key={item.application_id} className="flex items-center justify-between text-sm">
@@ -127,7 +127,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
   );
 }
 
-function Metric({ icon: Icon, label, value, tone = "text-white" }) {
+function Metric({ icon: Icon, label, value, tone = "text-slate-900" }) {
   return (
     <div className="panel p-4">
       <div className="flex items-center justify-between">
@@ -135,7 +135,7 @@ function Metric({ icon: Icon, label, value, tone = "text-white" }) {
           <div className="metric-label">{label}</div>
           <div className={`mt-2 text-3xl font-black ${tone}`}>{value}</div>
         </div>
-        <Icon className="h-7 w-7 text-sky-300/70" />
+        <Icon className="h-7 w-7 text-violet-800" />
       </div>
     </div>
   );

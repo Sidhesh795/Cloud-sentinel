@@ -18,8 +18,8 @@ export default function UserProfile({ data, onDecisionSelect }) {
       <div className="space-y-5">
         <section className="panel p-5">
           <div className="metric-label">User Security Profile</div>
-          <h2 className="mt-2 text-2xl font-bold text-white">{data.selected?.display_name}</h2>
-          <p className="text-sm text-slate-400">{data.selected?.username} / {data.selected?.role}</p>
+          <h2 className="mt-2 text-2xl font-bold text-slate-900">{data.selected?.display_name}</h2>
+          <p className="text-sm text-slate-600">{data.selected?.username} / {data.selected?.role}</p>
           <div className="mt-5"><RiskGauge score={data.risk?.risk_score || 0} level={data.risk?.risk_level || "LOW"} /></div>
           <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
             <Info label="Device" value={data.posture?.devices?.[0]?.device_id || "Unknown"} />
@@ -40,9 +40,9 @@ export default function UserProfile({ data, onDecisionSelect }) {
           <div className="grid grid-cols-4 gap-3">
             {Object.entries(data.risk?.components || {}).map(([name, value]) => (
               <div key={name} className="panel-soft p-3">
-                <div className="text-xs uppercase tracking-[0.12em] text-slate-400">{name} Risk</div>
-                <div className="mt-2 h-2 rounded-full bg-slate-800">
-                  <div className="h-2 rounded-full bg-sky-400" style={{ width: `${Math.min(value, 100)}%` }} />
+                <div className="text-xs uppercase tracking-[0.12em] text-slate-600">{name} Risk</div>
+                <div className="mt-2 h-2 rounded-full bg-slate-100">
+                  <div className="h-2 rounded-full bg-violet-400" style={{ width: `${Math.min(value, 100)}%` }} />
                 </div>
                 <div className="mt-2 text-lg font-bold">{value}</div>
               </div>
@@ -50,7 +50,7 @@ export default function UserProfile({ data, onDecisionSelect }) {
           </div>
           <div className="mt-5">
             <div className="metric-label mb-2">Why Is This User Risky?</div>
-            <ul className="space-y-2 text-sm text-slate-300">
+            <ul className="space-y-2 text-sm text-slate-700">
               {(data.risk?.reasons || ["No elevated risk reasons reported."]).map((reason) => <li key={reason}>- {reason}</li>)}
             </ul>
           </div>
@@ -63,9 +63,9 @@ export default function UserProfile({ data, onDecisionSelect }) {
               <BarChart data={bars}>
                 <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
                 <YAxis stroke="#64748b" fontSize={11} />
-                <Tooltip contentStyle={{ background: "#0c1728", border: "1px solid #1e3554", color: "#e5eef9" }} />
-                <Bar dataKey="baseline" fill="#334155" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="current" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                <Tooltip contentStyle={{ background: "#ffffff", border: "1px solid #d9d5e7", color: "#0f172a" }} />
+                <Bar dataKey="baseline" fill="#a78bfa" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="current" fill="#7c3aed" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -84,7 +84,7 @@ function Info({ label, value }) {
   return (
     <div className="panel-soft p-3">
       <div className="metric-label">{label}</div>
-      <div className="mt-1 font-semibold text-white">{value}</div>
+      <div className="mt-1 font-semibold text-slate-900">{value}</div>
     </div>
   );
 }

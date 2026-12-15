@@ -4,17 +4,17 @@ export default {
     extend: {
       colors: {
         sentinel: {
-          bg: "#07111f",
-          panel: "#0c1728",
-          panel2: "#101d31",
-          border: "#1e3554",
-          cyan: "#38bdf8",
-          blue: "#60a5fa",
-          muted: "#90a4bd"
+          bg: "#ede9fe",
+          panel: "#ffffff",
+          panel2: "#f7f5ff",
+          border: "#d9d5e7",
+          cyan: "#22d3ee",
+          blue: "#7c3aed",
+          muted: "#475569"
         }
       },
       boxShadow: {
-        panel: "0 18px 60px rgba(0, 0, 0, 0.28)"
+        panel: "0 4px 18px rgba(15, 23, 42, 0.06)"
       }
     }
   },

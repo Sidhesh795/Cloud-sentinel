@@ -270,11 +270,11 @@ export default function SystemWorkflow({ data, simulation }) {
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
           <div className="min-w-0">
             <div className="metric-label">System Workflow</div>
-            <h2 className="mt-1 text-2xl font-black tracking-[0.12em] text-white md:text-3xl">SYSTEM WORKFLOW</h2>
-            <p className="mt-3 max-w-4xl text-sm leading-6 text-slate-400 md:text-base">
+            <h2 className="mt-1 text-2xl font-black tracking-[0.12em] text-slate-900 md:text-3xl">SYSTEM WORKFLOW</h2>
+            <p className="mt-3 max-w-4xl text-sm leading-6 text-slate-600 md:text-base">
               How CloudSentinel continuously evaluates identity, context, behavior and resource sensitivity before granting access.
             </p>
-            <div className="mt-4 inline-flex items-center gap-3 rounded-full border border-emerald-400/20 bg-emerald-500/8 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] text-emerald-200">
+            <div className="mt-4 inline-flex items-center gap-3 rounded-full border border-emerald-400/20 bg-emerald-500/8 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] text-emerald-800">
               <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_16px_rgba(52,211,153,0.75)] workflow-pulse" />
               Zero Trust Pipeline Active
             </div>
@@ -296,8 +296,8 @@ export default function SystemWorkflow({ data, simulation }) {
               onClick={() => setSelectedNode(nodeData[index].id)}
               className={`focus-ring rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
                 index <= stageIndex
-                  ? "border-sky-400/25 bg-sky-400/10 text-sky-100"
-                  : "border-sentinel-border bg-white/[0.02] text-slate-400 hover:bg-white/[0.04]"
+                  ? "border-violet-400/25 bg-violet-400/10 text-violet-800"
+                  : "border-sentinel-border bg-white/[0.02] text-slate-600 hover:bg-white/[0.04]"
               }`}
             >
               {String(index + 1).padStart(2, "0")} {stage}
@@ -310,8 +310,8 @@ export default function SystemWorkflow({ data, simulation }) {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="metric-label">Simulation Control</div>
-            <h3 className="mt-1 text-xl font-black tracking-[0.12em] text-white">Live compromise walkthrough</h3>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
+            <h3 className="mt-1 text-xl font-black tracking-[0.12em] text-slate-900">Live compromise walkthrough</h3>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
               Trigger the existing backend simulation to show how risk escalates, policies re-evaluate, and high-sensitivity resources become restricted.
             </p>
           </div>
@@ -320,7 +320,7 @@ export default function SystemWorkflow({ data, simulation }) {
               type="button"
               onClick={() => simulation.runAttack(data)}
               disabled={!data.canUseSimulation || simulation.running || simulation.status?.state === "COMPROMISED"}
-              className="focus-ring inline-flex items-center gap-2 rounded-md bg-red-400 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-red-300 disabled:cursor-not-allowed disabled:opacity-45"
+              className="focus-ring inline-flex items-center gap-2 rounded-md bg-red-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Zap className="h-4 w-4" />
               Simulate Account Compromise
@@ -329,7 +329,7 @@ export default function SystemWorkflow({ data, simulation }) {
               type="button"
               onClick={simulation.reset}
               disabled={!data.canUseSimulation || simulation.running}
-              className="focus-ring inline-flex items-center gap-2 rounded-md border border-sentinel-border px-4 py-2 text-sm font-bold text-slate-200 transition hover:bg-white/5 disabled:opacity-45"
+              className="focus-ring inline-flex items-center gap-2 rounded-md border border-sentinel-border px-4 py-2 text-sm font-bold text-slate-800 transition hover:bg-white/5 disabled:opacity-45"
             >
               <RotateCcw className="h-4 w-4" />
               Reset Demo
@@ -339,19 +339,19 @@ export default function SystemWorkflow({ data, simulation }) {
 
         {simulationMode && simulation.running && (
           <div className="mt-5 grid gap-3 lg:grid-cols-[1fr_0.8fr]">
-            <div className="rounded-2xl border border-sentinel-border bg-black/16 p-4">
+            <div className="rounded-2xl border border-sentinel-border bg-sentinel-panel2 p-4">
               <div className="metric-label mb-3">Pipeline Progress</div>
               <div className="flex flex-wrap gap-2">
                 {simulation.progress.map((step) => (
-                  <Badge key={step} className="border-sky-400/20 bg-sky-400/10 text-sky-100">
+                  <Badge key={step} className="border-violet-400/20 bg-violet-400/10 text-violet-800">
                     {step}
                   </Badge>
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-sentinel-border bg-black/16 p-4">
+            <div className="rounded-2xl border border-sentinel-border bg-sentinel-panel2 p-4">
               <div className="metric-label">Simulation State</div>
-              <div className="mt-3 text-sm text-slate-300">
+              <div className="mt-3 text-sm text-slate-700">
                 {simulation.phaseLabel} · {simulation.status?.state || "NORMAL"}
               </div>
             </div>
@@ -370,9 +370,9 @@ export default function SystemWorkflow({ data, simulation }) {
                 tone={node.tone}
               />
               {index < nodeData.length - 1 && (
-                <div className="flex justify-center py-1 text-sky-300/70">
+                <div className="flex justify-center py-1 text-violet-800">
                   <div className="workflow-connector flex flex-col items-center gap-1">
-                    <span className={`h-2 w-2 rounded-full ${simulationMode ? "bg-sky-400" : "bg-slate-500"} workflow-flow-dot`} />
+                    <span className={`h-2 w-2 rounded-full ${simulationMode ? "bg-violet-400" : "bg-slate-500"} workflow-flow-dot`} />
                     <ArrowDown className="h-4 w-4" />
                   </div>
                 </div>
@@ -384,15 +384,15 @@ export default function SystemWorkflow({ data, simulation }) {
         <div className="space-y-5">
           <section className="panel p-5">
             <div className="metric-label">Selected Node</div>
-            <h3 className="mt-2 text-xl font-black tracking-[0.12em] text-white">{selectedNodeData.title}</h3>
-            <p className="mt-3 text-sm leading-6 text-slate-300">{selectedNodeData.explanation}</p>
+            <h3 className="mt-2 text-xl font-black tracking-[0.12em] text-slate-900">{selectedNodeData.title}</h3>
+            <p className="mt-3 text-sm leading-6 text-slate-700">{selectedNodeData.explanation}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Info label={selectedNodeData.inputLabel} value={selectedNodeData.inputValue} />
               <Info label={selectedNodeData.outputLabel} value={selectedNodeData.outputValue} accent />
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {selectedNodeData.details.map((detail) => (
-                <Badge key={detail} className="border-slate-500/30 bg-slate-500/10 text-slate-200">
+                <Badge key={detail} className="border-slate-500/30 bg-slate-500/10 text-slate-800">
                   {detail}
                 </Badge>
               ))}
@@ -403,13 +403,13 @@ export default function SystemWorkflow({ data, simulation }) {
             <div className="metric-label">Live Risk Context</div>
             <div className="mt-4 flex items-center justify-between gap-4">
               <div>
-                <div className="text-sm text-slate-400">Selected user</div>
-                <div className="mt-1 text-lg font-bold text-white">{selected.display_name || selected.username || "developer01"}</div>
-                <div className="text-sm text-slate-400">{selected.role || "Developer"}</div>
+                <div className="text-sm text-slate-600">Selected user</div>
+                <div className="mt-1 text-lg font-bold text-slate-900">{selected.display_name || selected.username || "developer01"}</div>
+                <div className="text-sm text-slate-600">{selected.role || "Developer"}</div>
               </div>
-              <div className="rounded-2xl border border-sentinel-border bg-black/18 p-4 text-right">
+              <div className="rounded-2xl border border-sentinel-border bg-sentinel-panel2 p-4 text-right">
                 <div className="text-xs uppercase tracking-[0.14em] text-slate-500">Risk</div>
-                <div className={`mt-2 text-4xl font-black ${score < 30 ? "text-emerald-300" : score < 60 ? "text-amber-300" : score < 80 ? "text-orange-300" : "text-red-300"}`}>
+                <div className={`mt-2 text-4xl font-black ${score < 30 ? "text-emerald-800" : score < 60 ? "text-amber-800" : score < 80 ? "text-orange-800" : "text-red-800"}`}>
                   {score}
                 </div>
                 <Badge className={`mt-2 ${riskTone(level)}`}>{level}</Badge>
@@ -426,9 +426,9 @@ export default function SystemWorkflow({ data, simulation }) {
             <div className="metric-label">Resource-Level Enforcement</div>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {[
-                { cloud: "AWS", color: "text-red-300", items: compromisedMatrix.filter((item) => item.cloud === "AWS") },
-                { cloud: "AZURE", color: "text-amber-300", items: compromisedMatrix.filter((item) => item.cloud === "AZURE") },
-                { cloud: "GCP", color: "text-orange-300", items: compromisedMatrix.filter((item) => item.cloud === "GCP") }
+                { cloud: "AWS", color: "text-red-800", items: compromisedMatrix.filter((item) => item.cloud === "AWS") },
+                { cloud: "AZURE", color: "text-amber-800", items: compromisedMatrix.filter((item) => item.cloud === "AZURE") },
+                { cloud: "GCP", color: "text-orange-800", items: compromisedMatrix.filter((item) => item.cloud === "GCP") }
               ].map((group) => (
                 <div key={group.cloud} className="panel-soft p-4">
                   <div className={`mb-3 text-sm font-black tracking-[0.14em] ${group.color}`}>{group.cloud}</div>
@@ -436,7 +436,7 @@ export default function SystemWorkflow({ data, simulation }) {
                     {group.items.map((item) => (
                       <div key={item.application_id} className="flex items-center justify-between gap-3 rounded-md border border-sentinel-border/80 bg-white/[0.02] px-3 py-2 text-sm">
                         <div>
-                          <div className="font-semibold text-white">{item.application}</div>
+                          <div className="font-semibold text-slate-900">{item.application}</div>
                           <div className="text-xs text-slate-500">Sensitivity {item.sensitivity}/100</div>
                         </div>
                         <Badge className={decisionTone(item.decision)}>{titleCase(item.decision)}</Badge>
@@ -452,28 +452,28 @@ export default function SystemWorkflow({ data, simulation }) {
             <div className="metric-label">Blast Radius</div>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <div className="panel-soft p-4">
-                <div className="mb-3 text-sm font-black tracking-[0.14em] text-slate-200">Traditional Response</div>
-                <div className="space-y-3 text-sm text-slate-300">
+                <div className="mb-3 text-sm font-black tracking-[0.14em] text-slate-800">Traditional Response</div>
+                <div className="space-y-3 text-sm text-slate-700">
                   <div>Compromised User</div>
                   <ArrowDown className="h-4 w-4 text-slate-500" />
-                  <div className="rounded-lg border border-red-400/25 bg-red-500/10 p-3 font-bold text-red-200">BLOCK EVERYTHING</div>
+                  <div className="rounded-lg border border-red-400/25 bg-red-500/10 p-3 font-bold text-red-800">BLOCK EVERYTHING</div>
                 </div>
               </div>
               <div className="panel-soft p-4">
-                <div className="mb-3 text-sm font-black tracking-[0.14em] text-sky-200">CloudSentinel</div>
-                <div className="space-y-3 text-sm text-slate-300">
+                <div className="mb-3 text-sm font-black tracking-[0.14em] text-violet-800">CloudSentinel</div>
+                <div className="space-y-3 text-sm text-slate-700">
                   <div>Compromised User</div>
                   <ArrowDown className="h-4 w-4 text-slate-500" />
                   <div>Evaluate Each Resource</div>
-                  <div className="rounded-lg border border-sentinel-border bg-black/15 p-3">
+                  <div className="rounded-lg border border-sentinel-border bg-sentinel-panel2 p-3">
                     <div className="grid gap-2 sm:grid-cols-2">
-                      <Badge className="border-emerald-400/25 bg-emerald-500/10 text-emerald-200">Low Risk → ALLOW</Badge>
-                      <Badge className="border-amber-400/25 bg-amber-500/10 text-amber-200">Medium → MFA</Badge>
-                      <Badge className="border-orange-400/25 bg-orange-500/10 text-orange-200">High → READ ONLY</Badge>
-                      <Badge className="border-red-400/25 bg-red-500/10 text-red-200">Critical → DENY</Badge>
+                      <Badge className="border-emerald-400/25 bg-emerald-500/10 text-emerald-800">Low Risk → ALLOW</Badge>
+                      <Badge className="border-amber-400/25 bg-amber-500/10 text-amber-800">Medium → MFA</Badge>
+                      <Badge className="border-orange-400/25 bg-orange-500/10 text-orange-800">High → READ ONLY</Badge>
+                      <Badge className="border-red-400/25 bg-red-500/10 text-red-800">Critical → DENY</Badge>
                     </div>
                   </div>
-                  <div className="text-center text-xs font-black uppercase tracking-[0.18em] text-red-300">Reduced Blast Radius</div>
+                  <div className="text-center text-xs font-black uppercase tracking-[0.18em] text-red-800">Reduced Blast Radius</div>
                 </div>
               </div>
             </div>
@@ -498,7 +498,7 @@ export default function SystemWorkflow({ data, simulation }) {
           <div className="metric-label">Simulation Sequence</div>
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {simulation.progress.map((step) => (
-              <div key={step} className="rounded-md border border-sentinel-border/80 bg-white/[0.02] px-3 py-2 text-sm text-slate-200">
+              <div key={step} className="rounded-md border border-sentinel-border/80 bg-white/[0.02] px-3 py-2 text-sm text-slate-800">
                 {step}
               </div>
             ))}
@@ -529,7 +529,7 @@ function Toggle({ label, value, onClick, icon: Icon, small = false }) {
       type="button"
       onClick={onClick}
       className={`focus-ring flex items-center justify-between gap-3 rounded-xl border px-3 py-3 text-left transition ${
-        value ? "border-sky-400/30 bg-sky-400/10 text-sky-100" : "border-sentinel-border bg-white/[0.02] text-slate-300 hover:bg-white/[0.04]"
+        value ? "border-violet-400/30 bg-violet-400/10 text-violet-800" : "border-sentinel-border bg-white/[0.02] text-slate-700 hover:bg-white/[0.04]"
       } ${small ? "text-xs" : "text-sm"}`}
     >
       <span className="flex min-w-0 items-center gap-2">
@@ -543,18 +543,18 @@ function Toggle({ label, value, onClick, icon: Icon, small = false }) {
 
 function Info({ label, value, accent = false }) {
   return (
-    <div className={`rounded-xl border border-sentinel-border/80 bg-black/16 p-3 ${accent ? "ring-1 ring-sky-400/10" : ""}`}>
+    <div className={`rounded-xl border border-sentinel-border/80 bg-sentinel-panel2 p-3 ${accent ? "ring-1 ring-violet-400/10" : ""}`}>
       <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{label}</div>
-      <div className={`mt-1 text-sm font-semibold leading-6 ${accent ? "text-sky-100" : "text-slate-100"}`}>{value}</div>
+      <div className={`mt-1 text-sm font-semibold leading-6 ${accent ? "text-violet-800" : "text-slate-900"}`}>{value}</div>
     </div>
   );
 }
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-xl border border-sentinel-border/80 bg-black/16 p-3">
+    <div className="rounded-xl border border-sentinel-border/80 bg-sentinel-panel2 p-3">
       <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{label}</div>
-      <div className="mt-1 text-lg font-black text-white">{value}</div>
+      <div className="mt-1 text-lg font-black text-slate-900">{value}</div>
     </div>
   );
 }
@@ -562,13 +562,13 @@ function Stat({ label, value }) {
 function StackBlock({ title, items, icon: Icon }) {
   return (
     <div className="panel-soft p-4">
-      <div className="flex items-center gap-2 text-sm font-black tracking-[0.14em] text-sky-200">
+      <div className="flex items-center gap-2 text-sm font-black tracking-[0.14em] text-violet-800">
         <Icon className="h-4 w-4" />
         {title}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {items.map((item) => (
-          <Badge key={item} className="border-sentinel-border bg-white/[0.02] text-slate-200">
+          <Badge key={item} className="border-sentinel-border bg-white/[0.02] text-slate-800">
             {item}
           </Badge>
         ))}
@@ -598,10 +598,10 @@ function WorkflowDetailModal({ node, open, onClose, liveMode, selected, posture,
         <div className="flex items-start justify-between gap-4 border-b border-sentinel-border pb-4">
           <div>
             <div className="metric-label">Workflow Node Details</div>
-            <h3 className="mt-1 text-2xl font-black tracking-[0.12em] text-white">{node.title}</h3>
-            <p className="mt-2 text-sm text-slate-400">{node.explanation}</p>
+            <h3 className="mt-1 text-2xl font-black tracking-[0.12em] text-slate-900">{node.title}</h3>
+            <p className="mt-2 text-sm text-slate-600">{node.explanation}</p>
           </div>
-          <button type="button" aria-label="Close workflow detail" onClick={onClose} className="focus-ring rounded-md p-2 text-slate-400 hover:bg-white/5 hover:text-white">
+          <button type="button" aria-label="Close workflow detail" onClick={onClose} className="focus-ring rounded-md p-2 text-slate-600 hover:bg-white/5 hover:text-slate-900">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -616,7 +616,7 @@ function WorkflowDetailModal({ node, open, onClose, liveMode, selected, posture,
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <section className="panel-soft p-4">
             <div className="metric-label mb-3">Live Signals</div>
-            <div className="space-y-2 text-sm text-slate-300">
+            <div className="space-y-2 text-sm text-slate-700">
               <Line label="Risk" value={`${risk.risk_score ?? 0} / 100 (${risk.risk_level || "LOW"})`} />
               <Line label="Posture" value={`${posture.posture_status || "STATIC"} / ${posture.posture_risk ?? 0}`} />
               <Line label="Tags" value={(posture.security_tags || []).slice(0, 5).map((tag) => tag.tag).join(" • ") || "None"} />
@@ -631,7 +631,7 @@ function WorkflowDetailModal({ node, open, onClose, liveMode, selected, posture,
               {cloudDecisions.map((item) => (
                 <div key={item.application_id} className="flex items-center justify-between gap-3 rounded-md border border-sentinel-border bg-white/[0.02] px-3 py-2 text-sm">
                   <div>
-                    <div className="font-semibold text-white">{item.application}</div>
+                    <div className="font-semibold text-slate-900">{item.application}</div>
                     <div className="text-xs text-slate-500">{item.cloud} · Sensitivity {item.sensitivity}/100</div>
                   </div>
                   <Badge className={decisionTone(item.decision)}>{titleCase(item.decision)}</Badge>
@@ -644,7 +644,7 @@ function WorkflowDetailModal({ node, open, onClose, liveMode, selected, posture,
         {node.id === "risk-engine" && (
           <section className="mt-5 panel-soft p-4">
             <div className="metric-label mb-3">Technology</div>
-            <div className="text-sm leading-6 text-slate-300">
+            <div className="text-sm leading-6 text-slate-700">
               Combines multiple security signals into a dynamic risk score using isolation-forest-based anomaly detection and transparent scoring.
             </div>
           </section>
@@ -665,9 +665,9 @@ function WorkflowDetailModal({ node, open, onClose, liveMode, selected, posture,
 
 function Line({ label, value }) {
   return (
-    <div className="flex items-start justify-between gap-4 rounded-md border border-sentinel-border/70 bg-black/14 px-3 py-2">
+    <div className="flex items-start justify-between gap-4 rounded-md border border-sentinel-border/70 bg-sentinel-panel2 px-3 py-2">
       <span className="text-xs uppercase tracking-[0.14em] text-slate-500">{label}</span>
-      <span className="text-right text-sm font-semibold text-slate-100">{value}</span>
+      <span className="text-right text-sm font-semibold text-slate-900">{value}</span>
     </div>
   );
 }

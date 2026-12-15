@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Api } from "../services/api.js";
 
 const input = "focus-ring rounded border border-sentinel-border bg-sentinel-panel2 px-3 py-2";
-const button = "focus-ring rounded border border-sky-400/40 px-3 py-2 text-sky-200 disabled:opacity-50";
+const button = "focus-ring rounded border border-violet-400/40 px-3 py-2 text-violet-800 disabled:opacity-50";
 
 function message(error) {
   const detail = error.response?.data?.detail;
@@ -12,7 +12,7 @@ function message(error) {
 
 function Panel({ title, children }) {
   return <section className="panel space-y-5 p-5">
-    <h2 className="text-2xl font-bold text-white">{title}</h2>{children}
+    <h2 className="text-2xl font-bold text-slate-900">{title}</h2>{children}
   </section>;
 }
 
