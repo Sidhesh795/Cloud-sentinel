@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import ipaddress
 import logging
 import os
 import threading
@@ -81,7 +82,16 @@ def _address_tag(address: str) -> str:
 
 
 def client_ip(request: Request) -> str:
-    """Client IP. With TRUSTED_PROXY_HOPS=N, takes the Nth-from-last X-Forwarded-For entry (spoof-safe)."""
+    """Resolve the limiter key according to the deployment's ingress configuration."""
+    # This Free Render service accepts public ingress only. Recheck before a plan change.
+    if os.getenv("RENDER_SERVICE_ID") == "srv-dbf1v9qvcj2c73ehu5a0":
+        values = request.headers.getlist("cf-connecting-ip")
+        if len(values) == 1 and "%" not in values[0]:
+            try:
+                return str(ipaddress.ip_address(values[0].strip()))
+            except ValueError:
+                pass
+        return "unknown"
     hops = config.TRUSTED_PROXY_HOPS
     if hops > 0:
         parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
