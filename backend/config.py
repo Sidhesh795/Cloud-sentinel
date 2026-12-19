@@ -84,3 +84,4 @@ def get_allowed_origins() -> list[str]:
                 default_origins.append(cleaned)
     return default_origins
 
+RL_SIGNUP = int(os.getenv("RL_SIGNUP", "10"))

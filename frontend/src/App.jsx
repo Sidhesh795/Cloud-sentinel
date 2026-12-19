@@ -9,6 +9,7 @@ import AuditLogs from "./pages/AuditLogs.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Devices from "./pages/Devices.jsx";
 import Incidents from "./pages/Incidents.jsx";
+import WorkspaceSignup from "./pages/WorkspaceSignup.jsx";
 import Login from "./pages/Login.jsx";
 import Organization from "./pages/Organization.jsx";
 import Security from "./pages/Security.jsx";
@@ -197,6 +198,8 @@ export default function App() {
     return <Dashboard {...shared} simulation={simulation} />;
   }, [data, operator, page, simulation]);
 
+  if (new URLSearchParams(location.search).has("signup")) return <WorkspaceSignup />;
+  if (!currentUser && !getToken() && !new URLSearchParams(location.search).has("signin")) return <PublicHome onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
   if (!currentUser && !getToken()) return <Login onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
 
   return (
@@ -207,4 +210,21 @@ export default function App() {
       <DecisionModal decision={decision} onClose={() => setDecision(null)} />
     </AppShell>
   );
+}
+
+function PublicHome(props) {
+  return <div>
+    <div className="bg-sentinel-panel2 p-6 text-slate-900 md:p-12">
+      <div className="mx-auto max-w-5xl">
+        <nav className="flex justify-between border-b border-sentinel-border pb-4"><strong>CloudSentinel</strong><a href="#signin">Sign in</a></nav>
+        <header className="max-w-3xl py-12">
+          <h1 className="text-5xl font-bold leading-tight md:text-7xl">Access that changes with device risk.</h1>
+          <p className="my-6 max-w-2xl text-xl">Protect internal applications with a gateway that checks device health, user activity and resource sensitivity on each access decision.</p>
+          <a className="inline-block rounded-md bg-violet-700 px-5 py-3 font-semibold text-white" href="/?signup=start">Create a workspace</a>
+          <a className="ml-4 inline-block py-3 text-violet-800 underline" href="/product.html">See how access decisions work</a>
+        </header>
+      </div>
+    </div>
+    <div id="signin"><Login {...props} /></div>
+  </div>;
 }

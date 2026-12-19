@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudSentinel | Access control for internal applications</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9fc;color:#1e1931;font:1rem/1.55 Inter,system-ui,sans-serif}main,nav{max-width:68rem;margin:auto;padding:1.4rem clamp(1.2rem,5vw,4rem)}nav{display:flex;justify-content:space-between;border-bottom:1px solid #dedbe7}a{color:#53309a}h1{font-size:clamp(2.8rem,7vw,5.7rem);line-height:1.02;letter-spacing:-.055em;max-width:14ch;margin:.5em 0 .3em}header{padding:4vh 0 6vh}header p{max-width:52ch;font-size:1.2rem}.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}article{background:white;border:1px solid #dedbe7;border-radius:12px;padding:1.3rem}h3{margin:.3rem 0}small{color:#594582}footer{margin:2.4rem 0;color:#544e63}
+</style>
+</head>
+<body><nav aria-label="Main navigation"><strong>CloudSentinel</strong><a href="/?signin">Sign in</a></nav>
+<main><header><h1>Access that changes with device risk.</h1><p>CloudSentinel helps IT teams decide who can reach an internal application. Its gateway checks device posture, user activity and resource sensitivity when someone requests access.</p><a href="/?signup=start">Create your workspace &rarr;</a></header>
+<section><h2>One protected app. Three access decisions.</h2><p>These outcomes were verified in staging with a Windows device and a protected test application.</p><div class="cases">
+<article><small>01 / Device offline</small><h3>Deny access</h3><p>The gateway blocks the request when policy requires an online device and the agent has stopped reporting.</p></article>
+<article><small>02 / MFA required</small><h3>Request enrollment</h3><p>A healthy device alone is insufficient for a sensitive action. An account without MFA receives an enrollment prompt from the enforcement flow.</p></article>
+<article><small>03 / MFA verified</small><h3>Allow the action</h3><p>With a healthy device and a fresh MFA session, the same policy permits the protected action.</p></article></div></section>
+<footer>Currently tested in staging with a Windows endpoint agent and gateway-based enforcement.</footer></main></body></html>
