@@ -64,12 +64,12 @@ function AgentDownload() {
     } catch { setError(true); }
   }
   return <>
-    <p>This staging package runs in a terminal and collects device security information. The signed Windows service installer is not available yet.</p>
+    <p>This Python package runs in a terminal and collects device security information. Windows service builds are distributed separately.</p>
     <button className={primary} onClick={download}><Download size={16}/>Download Python agent</button>
     {error && <p role="alert">Download failed. Check your session and try again.</p>}
     <ol className="list-decimal space-y-3 pl-5">
       <li>Use a fresh Windows test device with Python 3.12 installed.</li>
-      <li>Extract the ZIP. Open PowerShell in the folder containing the agent directory.</li>
+      <li>Extract the ZIP. Open PowerShell as administrator in the folder containing the agent directory.</li>
       <li>Run <code>py -m agent once</code> to preview posture data locally. Continue to enrollment when ready.</li>
     </ol>
   </>;
@@ -139,7 +139,7 @@ export default function Onboarding({ data, refresh, exit, bookmark, onStep }) {
           </>}
           {step === "agent" && <AgentDownload/>}
           {step === "device" && <>
-            <p>Choose the device owner. Copy the token privately and paste it at the PowerShell prompt. Credentials are stored in your Windows user profile.</p>
+            <p>Choose the device owner. Copy the token privately and paste it at the PowerShell prompt. On Windows, credentials are encrypted with DPAPI in the protected ProgramData folder.</p>
             <Enrollment users={data.users}/>
             <pre className="whitespace-pre-wrap break-all rounded-lg bg-slate-900 p-4 text-white">py -m agent enroll --server {api.defaults.baseURL}{"\n"}py -m agent run</pre>
             <p>Keep the terminal open to send posture updates. Enrolled devices · {stats?.enrolled ?? "Checking…"}</p>

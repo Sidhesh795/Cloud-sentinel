@@ -61,10 +61,10 @@ def main():
         )
         token = login["access_token"]
         user_id = login["user"]["id"]
-        risk = request_json(f"http://127.0.0.1:8000/api/users/{user_id}/risk")
-        posture = request_json(f"http://127.0.0.1:8000/api/users/{user_id}/posture")
+        risk = request_json(f"http://127.0.0.1:8000/api/users/{user_id}/risk", token=token)
+        posture = request_json(f"http://127.0.0.1:8000/api/users/{user_id}/posture", token=token)
         matrix = request_json(f"http://127.0.0.1:8000/api/users/{user_id}/access-matrix", token=token)
-        events = request_json("http://127.0.0.1:8000/api/events")
+        events = request_json("http://127.0.0.1:8000/api/events", token=token)
         print(
             json.dumps(
                 {

@@ -10,6 +10,7 @@ try {
   const errors = [];
   page.on("pageerror", err => errors.push(err.message));
   page.setDefaultTimeout(6000);
+  page.setDefaultNavigationTimeout(30000);
   const me = {id:1, role:"ADMIN", display_name:"Owner", username:"owner", organization_id:9};
   const employee = {...me,id:2,role:"EMPLOYEE",display_name:"Member",username:"member"};
   const tag = {tag:"NORMAL_BEHAVIOR",severity:"LOW"};

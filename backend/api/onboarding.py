@@ -78,7 +78,7 @@ def agent_package(org: Organization = Depends(workspace)):
     root = Path(__file__).resolve().parents[2] / "agent"
     output = BytesIO()
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
-        for filename in ("__init__.py", "__main__.py", "cli.py", "collectors.py"):
+        for filename in ("__init__.py", "__main__.py", "cli.py", "collectors.py", "secure_store.py", "service.py"):
             archive.write(root / filename, "agent/" + filename)
     return Response(output.getvalue(), media_type="application/zip", headers={
         "Content-Disposition": 'attachment; filename="cloudsentinel-agent.zip"',

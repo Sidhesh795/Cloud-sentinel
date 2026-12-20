@@ -39,7 +39,9 @@ def _ensure_sqlite_v11_columns() -> None:
     if not is_sqlite:
         return
     additions = {
+        "organizations": [("setup_step", "VARCHAR(20)")],
         "users": [
+            ("auth_version", "INTEGER DEFAULT 0 NOT NULL"),
             ("organization_id", "INTEGER"),
             ("status", "VARCHAR(24) DEFAULT 'ACTIVE' NOT NULL"),
             ("updated_at", "DATETIME"),

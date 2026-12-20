@@ -1,15 +1,17 @@
+import subprocess
+import sys
 from io import BytesIO
 from zipfile import ZipFile
 
 from agent import cli
-from backend.models import Device, Organization, User
+from backend.models import Application, Device, Organization, User
 from backend.security.policy_engine import POLICY_MATRIX
 from tests.conftest import TestingSessionLocal
 
 PATH = "/api/organization/setup"
 
 
-def test_setup_scope_and_resume(client):
+def test_setup_scope_and_resume(client, tmp_path):
     assert client.anon.get(PATH).status_code == 401
     for suffix in ("", "/agent"):
         assert client.get(PATH + suffix).status_code == 403
@@ -48,8 +50,11 @@ def test_setup_scope_and_resume(client):
     package = client.get(PATH+"/agent")
     assert package.status_code == 200
     with ZipFile(BytesIO(package.content)) as z:
-        assert set(z.namelist()) == {"agent/"+f for f in ("__init__.py","__main__.py","cli.py","collectors.py")}
+        assert set(z.namelist()) == {"agent/"+f for f in ("__init__.py","__main__.py","cli.py","collectors.py","secure_store.py","service.py")}
         assert z.testzip() is None
+        z.extractall(tmp_path)
+    subprocess.run([sys.executable, "-E", "-m", "agent", "enroll", "--help"],
+                   cwd=tmp_path, check=True, capture_output=True)
 
 
 def test_private_enrollment_prompt(monkeypatch, tmp_path):
@@ -62,3 +67,23 @@ def test_private_enrollment_prompt(monkeypatch, tmp_path):
 
     monkeypatch.setattr(cli, "post", send)
     assert cli.main(["enroll", "--server", "https://example.com"]) == 0
+
+
+def test_workspace_application_visibility(client):
+    with TestingSessionLocal() as db:
+        user = db.query(User).one()
+        org = Organization(name="Separate", slug="separate")
+        db.add(org)
+        db.flush()
+        apps = db.query(Application).order_by(Application.id).all()
+        apps[0].organization_id = org.id
+        apps[1].organization_id = user.organization_id
+        foreign, own, shared = [app.id for app in apps[:3]]
+        uid = user.id
+        db.commit()
+    matrix = client.get(f"/api/users/{uid}/access-matrix")
+    assert matrix.status_code == 200
+    ids = {entry["application_id"] for entry in matrix.json()}
+    assert foreign not in ids and {own, shared} <= ids
+    payload = {"user_id": uid, "application_id": foreign, "action": "READ"}
+    assert client.post("/api/access/check", json=payload).status_code == 404

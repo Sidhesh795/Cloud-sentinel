@@ -67,6 +67,27 @@ APPLICATIONS = [
         "category": "Infrastructure",
         "sensitivity": 95,
     },
+    {
+        "name": "Admin Console",
+        "description": "Administrative controls for the demo workspace.",
+        "cloud_provider": "AWS",
+        "category": "Administration",
+        "sensitivity": 100,
+    },
+    {
+        "name": "Cloud Storage",
+        "description": "Low-sensitivity team files.",
+        "cloud_provider": "GCP",
+        "category": "Storage",
+        "sensitivity": 25,
+    },
+    {
+        "name": "Analytics Service",
+        "description": "Internal reporting and analytics.",
+        "cloud_provider": "GCP",
+        "category": "Analytics",
+        "sensitivity": 60,
+    },
 ]
 
 BASELINE_TAGS = [
@@ -234,12 +255,14 @@ def reset_simulation_state(db, user: models.User) -> None:
         state.updated_at = datetime.now(timezone.utc)
 
 
-def upsert_applications(db) -> None:
+def upsert_applications(db, organization_id: int) -> None:
     for app_data in APPLICATIONS:
         application = db.query(models.Application).filter_by(name=app_data["name"]).first()
         if application is None:
-            db.add(models.Application(**app_data, is_active=True))
+            db.add(models.Application(**app_data, organization_id=organization_id, is_active=True))
         else:
+            if application.organization_id != organization_id:
+                continue
             application.description = app_data["description"]
             application.cloud_provider = app_data["cloud_provider"]
             application.category = app_data["category"]
@@ -258,9 +281,7 @@ def seed() -> None:
             upsert_security_tags(db, user, device)
             upsert_baseline_telemetry(db, user, device)
             reset_simulation_state(db, user)
-        upsert_applications(db)
-        for application in db.query(models.Application).all():
-            application.organization_id = organization.id
+        upsert_applications(db, organization.id)
         for table in [
             models.SecurityEvent,
             models.Telemetry,

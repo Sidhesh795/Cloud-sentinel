@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from fastapi import HTTPException, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
 from backend import models
@@ -37,12 +38,16 @@ def _load_user(db: Session, user_id: int) -> models.User:
     return user
 
 
-def _load_application(db: Session, application_id: int) -> models.Application:
-    application = (
-        db.query(models.Application)
-        .filter(models.Application.id == application_id, models.Application.is_active.is_(True))
-        .first()
+def _visible_applications(db: Session, organization_id: int | None):
+    return db.query(models.Application).filter(
+        models.Application.is_active.is_(True),
+        or_(models.Application.organization_id.is_(None),
+            models.Application.organization_id == organization_id),
     )
+
+
+def _load_application(db: Session, application_id: int, organization_id: int | None) -> models.Application:
+    application = _visible_applications(db, organization_id).filter_by(id=application_id).first()
     if application is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
     return application
@@ -116,7 +121,10 @@ def evaluate_access(
     persist: bool = True,
     live: bool = False,
 ) -> GatewayDecision:
-    application = _load_application(db, application_id)
+    subject = db.get(models.User, user_id)
+    if subject is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    application = _load_application(db, application_id, subject.organization_id)
     user, device, risk, tags = assess_current_context(db, user_id, live=live)
     policy = evaluate_policy(
         user=user,
@@ -143,8 +151,7 @@ def evaluate_access(
 def evaluate_access_matrix(db: Session, *, user_id: int, action: str = "READ") -> list[GatewayDecision]:
     user, device, risk, tags = assess_current_context(db, user_id)
     applications = (
-        db.query(models.Application)
-        .filter(models.Application.is_active.is_(True))
+        _visible_applications(db, user.organization_id)
         .order_by(models.Application.cloud_provider, models.Application.sensitivity, models.Application.name)
         .all()
     )
