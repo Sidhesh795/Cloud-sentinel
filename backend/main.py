@@ -17,6 +17,7 @@ from backend.api import (
     health,
     intelligence,
     mfa,
+    onboarding,
     organization,
     risk,
     simulation,
@@ -113,6 +114,7 @@ def create_app() -> FastAPI:
     app.include_router(account_links.router, prefix="/api")
     app.include_router(signup.router, prefix="/api")
     app.include_router(mfa.router, prefix="/api")
+    app.include_router(onboarding.router, prefix="/api")
     app.include_router(organization.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
     app.include_router(users.router, prefix="/api")

@@ -1,4 +1,5 @@
 import argparse
+import getpass
 import json
 import logging
 import os
@@ -69,6 +70,12 @@ def post(server: str, path: str, body: dict, secret: str | None = None) -> dict:
 
 def cmd_enroll(args: argparse.Namespace) -> int:
     server = validate_server(args.server)
+    if not args.token:
+        if config_path().exists():
+            raise SystemExit("An enrollment already exists. Use a fresh test device.")
+        args.token = getpass.getpass("Single-use enrollment token: ").strip()
+        if not args.token:
+            raise SystemExit("An enrollment token is required.")
     host = platform.node() or "unknown-host"
     result = post(
         server,
@@ -125,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     e = sub.add_parser("enroll")
     e.add_argument("--server", required=True)
-    e.add_argument("--token", required=True)
+    e.add_argument("--token", help="Omit to enter privately at the prompt")
     e.add_argument("--name")
     e.set_defaults(func=cmd_enroll)
     sub.add_parser("once", help="Print collected posture without sending").set_defaults(func=cmd_once)

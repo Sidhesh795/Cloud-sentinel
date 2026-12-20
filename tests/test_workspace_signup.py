@@ -24,6 +24,7 @@ def test_verified_signup_creates_one_isolated_workspace(client, monkeypatch):
     assert login.status_code == 200
     headers = {"Authorization": "Bearer " + login.json()["access_token"]}
     assert anon.get("/api/organization", headers=headers).json()["name"] == "Example Team"
+    assert anon.get("/api/organization", headers=headers).json()["setup_step"] == "welcome"
     assert anon.get("/api/auth/me", headers=headers).json()["role"] == "ADMIN"
     assert anon.post("/api/signup/request", json={"email": email}).status_code == 202
     assert anon.post("/api/signup/complete", json={**body, "token": sent.pop()[1]}).status_code == 409

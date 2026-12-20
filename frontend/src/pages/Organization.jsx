@@ -1,9 +1,16 @@
 import { Badge } from "../components/common/Badge.jsx";
 
-export default function Organization({ data }) {
+export default function Organization({ data, onSetup }) {
   const org = data.organization;
   return (
     <section className="grid gap-4 max-w-2xl">
+      {org && onSetup && <div className="panel space-y-3 p-5">
+        <h2 className="text-xl font-bold">Workspace setup</h2>
+        <p className="text-sm text-slate-600">Invite employees, enroll devices and connect applications.</p>
+        <button className="focus-ring rounded-md bg-violet-700 px-4 py-2 font-semibold text-white" onClick={onSetup}>
+          {org.setup_step === "finished" ? "Review setup" : org.setup_step ? "Resume setup" : "Start setup"}
+        </button>
+      </div>}
       <div className="panel p-5">
         <div className="metric-label">Organization</div>
         <h2 className="mt-1 text-2xl font-bold text-slate-900">{org?.name || "Organization unavailable"}</h2>

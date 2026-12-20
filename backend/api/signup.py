@@ -89,7 +89,7 @@ def complete(body: Finish, db: Session = Depends(get_db)):
     if db.scalar(select(User.id).where(func.lower(User.username) == body.username)):
         raise HTTPException(409, "Choose a different username.")
     try:
-        org = Organization(name=name, slug="org-" + secrets.token_hex(12), environment="PROD")
+        org = Organization(name=name, setup_step="welcome", slug="org-" + secrets.token_hex(12), environment="PROD")
         db.add(org)
         db.flush()
         db.add(User(username=body.username, email=email, password_hash=hash_password(body.password),

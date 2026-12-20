@@ -34,6 +34,7 @@ class UserSummary(BaseModel):
 
 
 class OrganizationRead(BaseModel):
+    setup_step: str | None = None
     id: int
     name: str
     slug: str

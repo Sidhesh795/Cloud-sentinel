@@ -48,6 +48,7 @@ class Organization(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    setup_step: Mapped[str | None] = mapped_column(String(20), nullable=True)
     slug: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="ACTIVE", nullable=False)
     environment: Mapped[str] = mapped_column(String(24), default="DEMO", nullable=False)

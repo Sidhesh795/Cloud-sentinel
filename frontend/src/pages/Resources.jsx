@@ -3,14 +3,21 @@ import { decisionTone, titleCase } from "../utils/format.js";
 
 export default function Resources({ data }) {
   const matrix = data.matrix || [];
+  const providers = [...new Set(["AWS", "AZURE", "GCP", ...data.applications.map(app => app.cloud_provider)])];
   return (
     <div className="space-y-5">
       <div>
         <div className="metric-label">Resources</div>
         <h2 className="mt-1 text-2xl font-bold text-slate-900">Multi-Cloud Resource Inventory</h2>
       </div>
-      <div className="grid grid-cols-3 gap-5">
-        {["AWS", "AZURE", "GCP"].map((cloud) => (
+      {!matrix.length && <section className="panel space-y-3 p-5">
+        <p>Access decisions appear after the selected user sends telemetry.</p>
+        {data.applications.map(app => <div key={app.id} className="flex justify-between">
+          <strong>{app.name}</strong><span>{app.cloud_provider} · Sensitivity {app.sensitivity}</span>
+        </div>)}
+      </section>}
+      <div className="grid gap-5 lg:grid-cols-3">
+        {matrix.length > 0 && providers.map((cloud) => (
           <section key={cloud} className="panel p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-black tracking-[0.14em] text-violet-800">{cloud}</h3>

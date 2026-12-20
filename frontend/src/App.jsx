@@ -12,6 +12,7 @@ import Incidents from "./pages/Incidents.jsx";
 import AccountLinks from "./pages/AccountLinks.jsx";
 import WorkspaceSignup from "./pages/WorkspaceSignup.jsx";
 import Login from "./pages/Login.jsx";
+import Onboarding from "./pages/Onboarding.jsx";
 import Organization from "./pages/Organization.jsx";
 import Security from "./pages/Security.jsx";
 import Resources from "./pages/Resources.jsx";
@@ -27,6 +28,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [decision, setDecision] = useState(null);
+  const admin = currentUser?.role?.trim().toUpperCase() === "ADMIN";
   const operator = ["ADMIN", "SECURITY_ANALYST", "ANALYST"].includes(currentUser?.role?.trim().toUpperCase());
   const token = getToken();
 
@@ -188,7 +190,7 @@ export default function App() {
     if (["Overview", "Security Posture", "How It Works"].includes(page) && !data.telemetry.length)
       return <section className="panel p-5"><h2>No telemetry yet</h2><p>Risk and access decisions will appear once telemetry is available for {data.selected.username}.</p></section>;
     if (page === "Account Security") return <Security />;
-    if (page === "Organization") return <Organization data={data} />;
+    if (page === "Organization") return <Organization data={data} onSetup={admin ? () => setPage("Setup") : null} />;
     if (page === "Users") return <Users admin={currentUser?.role?.toUpperCase() === "ADMIN"} operator={operator} {...shared} onCreateUser={handleCreateUser} onUpdateUser={handleUpdateUser} onDisableUser={handleDisableUser} />;
     if (page === "Devices") return <Devices data={data} onRefreshDevice={handleDeviceHeartbeat} onSubmitHealthyPosture={handleHealthyPosture} />;
     if (page === "Security Posture") return <UserProfile {...shared} />;
@@ -199,11 +201,24 @@ export default function App() {
     return <Dashboard {...shared} simulation={simulation} />;
   }, [data, operator, page, simulation, currentUser?.role]);
 
+  useEffect(() => {
+    if (admin && data?.organization?.setup_step === "welcome") setPage("Setup");
+  }, [admin, data?.organization?.setup_step]);
+
   const mode = new URLSearchParams(location.search).get("account");
   if (["forgot", "reset", "accept"].includes(mode)) return <AccountLinks mode={mode} />;
   if (new URLSearchParams(location.search).has("signup")) return <WorkspaceSignup />;
   if (!currentUser && !getToken() && !new URLSearchParams(location.search).has("signin")) return <PublicHome onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
   if (!currentUser && !getToken()) return <Login onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
+
+  if (admin && data?.organization && (page === "Setup" || data.organization.setup_step === "welcome")) {
+    return <Onboarding key={data.organization.id} data={data}
+      refresh={() => loadAll(selectedUserId, { silent: true })}
+      exit={organization => {
+        setData(previous => ({ ...previous, organization }));
+        setPage(organization.setup_step === "finished" ? "Overview" : "Organization");
+      }} />;
+  }
 
   return (
     <AppShell operator={operator} page={page} onNavigate={setPage} applications={data?.applications || []} organization={data?.organization}>
