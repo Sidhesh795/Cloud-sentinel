@@ -15,6 +15,7 @@ const blankUser = {
 
 export default function Users({ admin, operator, data, onSelectUser, onCreateUser, onUpdateUser, onDisableUser }) {
   const [draft, setDraft] = useState(blankUser);
+  const [failure, setFailure] = useState("");
   const [editing, setEditing] = useState(null);
 
   function updateDraft(key, value) {
@@ -23,11 +24,18 @@ export default function Users({ admin, operator, data, onSelectUser, onCreateUse
 
   async function submitNew(event) {
     event.preventDefault();
-    await onCreateUser(draft);
+    setFailure("");
+    try { await onCreateUser(draft); } catch (err) { return report(err); }
     setDraft(blankUser);
   }
 
+  function report(err) {
+    const message = err.response?.data?.detail;
+    setFailure(typeof message === "string" ? message : "Check the user details and try again.");
+  }
+
   async function saveEdit(user) {
+    setFailure("");
     await onUpdateUser(user.id, {
       display_name: editing.display_name,
       email: editing.email,
@@ -40,6 +48,7 @@ export default function Users({ admin, operator, data, onSelectUser, onCreateUse
   return (
     <section className={operator ? "grid gap-4 xl:grid-cols-[360px_1fr]" : "grid gap-4"}>
       {operator && <div className="space-y-4">
+        {failure && <p role="alert" className="panel p-4 text-red-800">{failure}</p>}
         {admin && <AccountForm mode="invite" />}
         <form onSubmit={submitNew} className="panel p-5">
         <div className="metric-label">Admin</div>
@@ -128,7 +137,7 @@ export default function Users({ admin, operator, data, onSelectUser, onCreateUse
                     </button>
                     {operator && <>
                     {isEditing ? (
-                      <button title="Save user" onClick={() => saveEdit(user)} className="focus-ring rounded-md border border-emerald-400/30 p-2 text-emerald-800 hover:bg-emerald-500/10">
+                      <button title="Save user" onClick={() => saveEdit(user).catch(report)} className="focus-ring rounded-md border border-emerald-400/30 p-2 text-emerald-800 hover:bg-emerald-500/10">
                         <Save className="h-4 w-4" />
                       </button>
                     ) : (

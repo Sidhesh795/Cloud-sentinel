@@ -23,6 +23,7 @@ from backend.api import (
     simulation,
     signup,
     account_links,
+    subscriptions,
     telemetry,
     users,
 )
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
+    app.include_router(subscriptions.router, prefix="/api")
     app.include_router(account_links.router, prefix="/api")
     app.include_router(signup.router, prefix="/api")
     app.include_router(mfa.router, prefix="/api")

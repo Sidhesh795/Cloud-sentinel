@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend import models
 from backend.auth.auth import hash_password, normalize_role, require_admin_or_security
+from backend.billing import require_seat
 from backend.database import get_db
 from backend.schemas import AdminUserCreate, AdminUserUpdate, UserBase
 
@@ -57,6 +58,8 @@ def create_user(
     if db.query(models.User).filter(func.lower(models.User.email) == str(payload.email).lower()).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already exists")
 
+    if payload.status == "ACTIVE":
+        require_seat(db, current_user.organization_id)
     now = datetime.now(timezone.utc)
     user = models.User(
         organization_id=current_user.organization_id,
@@ -119,6 +122,8 @@ def update_user(
         user.display_name = payload.display_name
     if requested_role is not None:
         user.role = requested_role
+    if payload.status == "ACTIVE" and not user.is_active:
+        require_seat(db, current_user.organization_id)
     if payload.status is not None:
         user.status = payload.status
         user.is_active = payload.status == "ACTIVE"
