@@ -4,7 +4,7 @@ import { Badge } from "../common/Badge.jsx";
 export default function AccessMatrix({ matrix = [], onSelect }) {
   if (!matrix.length) return <div className="text-sm text-slate-600">No access decisions available.</div>;
   return (
-    <div className="overflow-hidden rounded-lg border border-sentinel-border">
+    <div className="overflow-x-auto rounded-lg border border-sentinel-border">
       <table className="w-full text-left text-sm">
         <thead className="bg-white/[0.03] text-xs uppercase tracking-[0.12em] text-slate-600">
           <tr>

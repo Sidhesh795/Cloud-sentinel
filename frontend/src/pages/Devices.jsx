@@ -19,7 +19,8 @@ export default function Devices({ data, onRefreshDevice, onSubmitHealthyPosture 
         </div>
         <Badge className="border-violet-400/30 bg-violet-500/10 text-violet-800">{data.devices.length} Registered</Badge>
       </div>
-      <div className="overflow-hidden rounded-lg border border-sentinel-border">
+      {!data.devices.length && <p className="mb-4 text-sm text-slate-600">No devices registered yet. A device appears here after enrollment.</p>}
+      <div className="overflow-x-auto rounded-lg border border-sentinel-border">
         <table className="min-w-full divide-y divide-sentinel-border text-sm">
           <thead className="bg-white/[0.03] text-left text-xs uppercase tracking-[0.12em] text-slate-600">
             <tr>

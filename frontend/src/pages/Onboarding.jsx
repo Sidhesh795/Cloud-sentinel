@@ -75,9 +75,9 @@ function AgentDownload() {
   </>;
 }
 
-export default function Onboarding({ data, refresh, exit }) {
+export default function Onboarding({ data, refresh, exit, bookmark, onStep }) {
   const org = data.organization;
-  const [index, setIndex] = useState(() => Math.max(0, steps.findIndex(([id]) => id === org.setup_step)));
+  const index = Math.max(0, steps.findIndex(([id]) => id === (bookmark ?? "profile")));
   const [name, setName] = useState(org.name);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState("");
@@ -102,7 +102,7 @@ export default function Onboarding({ data, refresh, exit }) {
       if (close) exit(saved.data);
       else {
         if (step === "profile") await refresh();
-        setIndex(next);
+        onStep(steps[next][0]);
         window.scrollTo(0, 0);
       }
     } catch (err) { setError(detail(err)); }

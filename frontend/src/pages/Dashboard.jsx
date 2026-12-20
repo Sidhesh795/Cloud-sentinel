@@ -20,7 +20,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
 
   return (
     <div className="space-y-5">
-      <section className="grid grid-cols-[1.15fr_1.4fr] gap-5">
+      <section className="grid xl:grid-cols-[1.15fr_1.4fr] gap-5">
         <div className="panel p-5">
           <div className="mb-4 flex items-start justify-between">
             <div>
@@ -28,7 +28,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
               <h2 className="mt-1 text-xl font-bold text-slate-900">{selected?.display_name || "No user selected"}</h2>
               <p className="text-sm text-slate-600">{selected?.username} / {selected?.role}</p>
             </div>
-            <RiskGauge score={data.risk?.risk_score || 0} level={data.risk?.risk_level || "LOW"} />
+            {data.risk ? <RiskGauge score={data.risk.risk_score} level={data.risk.risk_level} /> : <span className="text-sm text-slate-500">Awaiting assessment</span>}
           </div>
           <PostureTags tags={data.posture?.security_tags || []} />
         </div>
@@ -47,14 +47,14 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
 
       {data.canUseSimulation && <SimulationPanel simulation={simulation} data={data} />}
 
-      <section className="grid grid-cols-4 gap-4">
+      <section className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <Metric icon={Users} label="Total Users" value={data.users.length} />
         <Metric icon={AlertTriangle} label="High Risk Users" value={highRiskUsers} tone="text-orange-800" />
-        <Metric icon={Database} label="Blocked Resources" value={blocked} tone="text-red-800" />
+        <Metric icon={Database} label="Blocked Resources" value={matrix.length ? blocked : "—"} tone="text-red-800" />
         <Metric icon={Shield} label="Active Incidents" value={events.filter((e) => ["HIGH", "CRITICAL"].includes(e.severity)).length} tone="text-violet-800" />
       </section>
 
-      <section className="grid grid-cols-[1fr_1fr_1fr] gap-5">
+      <section className="grid xl:grid-cols-3 gap-5">
         <div className="panel p-5">
           <div className="metric-label mb-3">User Risk Monitor</div>
           <div className="space-y-2">
@@ -76,7 +76,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
 
         <div className="panel p-5">
           <div className="metric-label mb-3">Risk Trend</div>
-          <div className="h-64">
+          {trend.length ? <div className="h-64">
             <ResponsiveContainer>
               <LineChart data={trend}>
                 <XAxis dataKey="label" stroke="#64748b" fontSize={11} />
@@ -85,12 +85,13 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
                 <Line type="monotone" dataKey="risk" stroke="#7c3aed" strokeWidth={3} dot={{ fill: "#7c3aed" }} />
               </LineChart>
             </ResponsiveContainer>
-          </div>
+          </div> : <p className="text-sm text-slate-600">No risk history recorded.</p>}
         </div>
 
         <div className="panel p-5">
           <div className="metric-label mb-3">Live Security Events</div>
           <div className="space-y-3">
+            {!events.length && <p className="text-sm text-slate-600">No recent events.</p>}
             {events.slice(0, 7).map((event) => (
               <div key={event.id} className="border-l border-sentinel-border pl-3">
                 <div className="flex items-center justify-between text-xs">
@@ -105,10 +106,10 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
         </div>
       </section>
 
-      <section className="panel p-5">
+      {matrix.length > 0 && <section className="panel p-5">
         <div className="metric-label mb-3">Multi-Cloud Enforcement Layer</div>
         <div className="grid grid-cols-3 gap-4">
-          {["AWS", "AZURE", "GCP"].map((cloud) => (
+          {[...new Set(matrix.map(item => item.cloud))].map((cloud) => (
             <div key={cloud} className="panel-soft p-4">
               <div className="mb-3 text-sm font-black tracking-[0.14em] text-violet-800">{cloud}</div>
               <div className="space-y-2">
@@ -122,7 +123,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
             </div>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

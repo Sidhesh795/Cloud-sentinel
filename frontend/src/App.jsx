@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import WorkspaceBar from "./components/layout/WorkspaceBar.jsx";
 import AppShell from "./components/layout/AppShell.jsx";
 import DecisionModal from "./components/security/DecisionModal.jsx";
 import { ErrorBlock, LoadingBlock } from "./components/common/StateBlock.jsx";
@@ -21,7 +22,9 @@ import UserProfile from "./pages/UserProfile.jsx";
 import Users from "./pages/Users.jsx";
 
 export default function App() {
-  const [page, setPage] = useState("Overview");
+  const [route, setRoute] = useState({ page: "Overview", depth: 0 });
+  const { page } = route;
+  const requestId = useRef(0);
   const [currentUser, setCurrentUser] = useState(null);
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [data, setData] = useState(null);
@@ -33,6 +36,7 @@ export default function App() {
   const token = getToken();
 
   const loadAll = useCallback(async (preferredUserId, options = {}) => {
+    const request = ++requestId.current;
     if (!options.silent) setLoading(true);
     setError("");
     try {
@@ -45,7 +49,11 @@ export default function App() {
         Api.devices().catch(() => []),
         Api.health()
       ]);
-      const targetId = preferredUserId || selectedUserId || me.id || users[0]?.id;
+      if (request !== requestId.current) return;
+      const saved = history.state?.workspace;
+      const restore = saved?.owner === me.id && saved?.org === me.organization_id;
+      const wanted = preferredUserId || selectedUserId || (restore && saved.user);
+      const targetId = users.some(u => u.id === wanted) ? wanted : me.id;
       const canUseSimulation = health.demo_mode && targetId === me.id;
       const telemetry = await Api.telemetry(targetId);
       const [selected, posture, risk, matrix, userEvents, riskHistory, simulationStatus] = await Promise.all([
@@ -66,6 +74,14 @@ export default function App() {
           return { user, risk: null, posture: null };
         }
       }));
+      if (request !== requestId.current) return;
+      if (!options.silent && (!restore || !selectedUserId)) {
+        const initial = { ...(restore ? saved : { page: "Overview", depth: 0 }),
+          owner: me.id, org: me.organization_id, user: targetId };
+        if (organization?.setup_step === "welcome" && me.role.toUpperCase() === "ADMIN") initial.page = "Setup";
+        history.replaceState({ workspace: initial }, "");
+        setRoute(initial);
+      }
       setCurrentUser(me);
       setSelectedUserId(targetId);
       setData({
@@ -87,20 +103,21 @@ export default function App() {
         riskHistory: riskHistory.reverse()
       });
     } catch (err) {
+      if (request !== requestId.current) return;
       setError(err?.response?.data?.detail || "Unable to load CloudSentinel data");
       if (err?.response?.status === 401) {
         setToken(null);
         setCurrentUser(null);
       }
     } finally {
-      if (!options.silent) setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
   }, [selectedUserId]);
 
   const simulation = useSimulation({ selectedUserId, refreshData: loadAll });
 
   useEffect(() => {
-    if (!token) {
+    if (!token || /[?&](signup|account)=/.test(location.search)) {
       setLoading(false);
       return;
     }
@@ -108,12 +125,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!token || !currentUser) return undefined;
+    if (!token || !currentUser || loading) return undefined;
     const timer = window.setInterval(() => {
       loadAll(selectedUserId, { silent: true });
     }, 15000);
     return () => window.clearInterval(timer);
-  }, [token, currentUser, selectedUserId, loadAll]);
+  }, [token, currentUser, selectedUserId, loadAll, loading]);
 
   async function finishLogin(result) {
     setToken(result.access_token);
@@ -133,20 +150,47 @@ export default function App() {
     return result;
   }
 
-  async function handleSelectUser(id) {
-    setSelectedUserId(id);
-    setPage("Security Posture");
-    await loadAll(id);
+  function display(next) {
+    setDecision(null);
+    setRoute(next);
+    document.querySelector("main")?.scrollTo(0, 0);
+    if (next.user !== selectedUserId || loading || error) loadAll(next.user);
+  }
+
+  function navigate(nextPage, user = selectedUserId, step = null) {
+    if (!currentUser) return;
+    if (nextPage === page && user === selectedUserId && step === (route.step ?? null)) return;
+    const next = { owner: currentUser.id, org: currentUser.organization_id,
+      page: nextPage, user, step, depth: route.depth + 1 };
+    history.pushState({ workspace: next }, "", "/?view=" + encodeURIComponent(nextPage));
+    display(next);
+  }
+
+  useEffect(() => {
+    if (!currentUser) return;
+    function restore(event) {
+      const next = event.state?.workspace;
+      if (next?.owner === currentUser.id && next.org === currentUser.organization_id) display(next);
+      else display({ page: "Overview", user: currentUser.id, depth: 0 });
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [currentUser, selectedUserId, loading, error]);
+
+  function handleSelectUser(id) {
+    navigate("Security Posture", id);
   }
 
   async function handleDecisionSelect(item) {
     if (!selectedUserId) return;
+    const start = location.href;
+    const version = requestId.current;
     const result = await Api.checkAccess({
       user_id: selectedUserId,
       application_id: item.application_id,
       action: "READ"
     });
-    setDecision(result);
+    if (location.href === start && requestId.current === version) setDecision(result);
   }
 
   async function handleCreateUser(payload) {
@@ -156,7 +200,7 @@ export default function App() {
 
   async function handleUpdateUser(id, payload) {
     await Api.updateUser(id, payload);
-    await loadAll(id, { silent: true });
+    await loadAll(selectedUserId, { silent: true });
   }
 
   async function handleDisableUser(id) {
@@ -181,16 +225,19 @@ export default function App() {
     await loadAll(selectedUserId, { silent: true });
   }
 
-  const pageContent = useMemo(() => {
+  function content() {
     if (!data) return null;
     const shared = { data, onSelectUser: handleSelectUser, onDecisionSelect: handleDecisionSelect };
-    if (operator && page === "Agent Enrollment") return <Enrollment users={data.users} />;
+    if (operator && page === "Agent Enrollment") return <Enrollment users={data.users} initialUserId={selectedUserId} />;
     if (operator && page === "Host Mapping") return <HostMappings applications={data.applications} onSaved={() => loadAll(selectedUserId, { silent: true })} />;
     if (operator && page === "Behavior Review") return <BehaviorReview users={data.users} />;
-    if (["Overview", "Security Posture", "How It Works"].includes(page) && !data.telemetry.length)
-      return <section className="panel p-5"><h2>No telemetry yet</h2><p>Risk and access decisions will appear once telemetry is available for {data.selected.username}.</p></section>;
+    if (page === "How It Works" && !data.telemetry.length) return <section className="panel space-y-4 p-5">
+      <h2 className="text-xl font-bold">How access decisions work</h2>
+      <p>The agent reports device posture. CloudSentinel combines those signals with user behavior and evaluates each application using its sensitivity and the requested action.</p>
+      <p>Choose a user with telemetry to see the live workflow.</p>
+    </section>;
     if (page === "Account Security") return <Security />;
-    if (page === "Organization") return <Organization data={data} onSetup={admin ? () => setPage("Setup") : null} />;
+    if (page === "Organization") return <Organization data={data} onSetup={admin ? () => navigate("Setup", selectedUserId, data.organization?.setup_step) : null} />;
     if (page === "Users") return <Users admin={currentUser?.role?.toUpperCase() === "ADMIN"} operator={operator} {...shared} onCreateUser={handleCreateUser} onUpdateUser={handleUpdateUser} onDisableUser={handleDisableUser} />;
     if (page === "Devices") return <Devices data={data} onRefreshDevice={handleDeviceHeartbeat} onSubmitHealthyPosture={handleHealthyPosture} />;
     if (page === "Security Posture") return <UserProfile {...shared} />;
@@ -199,11 +246,7 @@ export default function App() {
     if (page === "Audit Logs") return <AuditLogs events={data.events} />;
     if (page === "How It Works") return <SystemWorkflow {...shared} simulation={simulation} />;
     return <Dashboard {...shared} simulation={simulation} />;
-  }, [data, operator, page, simulation, currentUser?.role]);
-
-  useEffect(() => {
-    if (admin && data?.organization?.setup_step === "welcome") setPage("Setup");
-  }, [admin, data?.organization?.setup_step]);
+  }
 
   const mode = new URLSearchParams(location.search).get("account");
   if (["forgot", "reset", "accept"].includes(mode)) return <AccountLinks mode={mode} />;
@@ -211,20 +254,29 @@ export default function App() {
   if (!currentUser && !getToken() && !new URLSearchParams(location.search).has("signin")) return <PublicHome onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
   if (!currentUser && !getToken()) return <Login onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
 
-  if (admin && data?.organization && (page === "Setup" || data.organization.setup_step === "welcome")) {
-    return <Onboarding key={data.organization.id} data={data}
+  if (admin && data?.organization && page === "Setup") {
+    return <Onboarding key={data.organization.id} data={data} bookmark={route.step}
+      onStep={step => navigate("Setup", selectedUserId, step)}
       refresh={() => loadAll(selectedUserId, { silent: true })}
       exit={organization => {
         setData(previous => ({ ...previous, organization }));
-        setPage(organization.setup_step === "finished" ? "Overview" : "Organization");
+        navigate(organization.setup_step === "finished" ? "Overview" : "Organization");
       }} />;
   }
 
   return (
-    <AppShell operator={operator} page={page} onNavigate={setPage} applications={data?.applications || []} organization={data?.organization}>
+    <AppShell operator={operator} page={page} onNavigate={navigate} applications={data?.applications || []} organization={data?.organization}>
+      {currentUser && <WorkspaceBar page={page} data={loading ? null : data} navigate={navigate} canBack={route.depth > 0} operator={operator} />}
       {loading && <LoadingBlock />}
       {!loading && error && <ErrorBlock message={error} />}
-      {!loading && !error && pageContent}
+      {!loading && !error && data && !data.telemetry.length && ["Overview","Security Posture","How It Works"].includes(page) &&
+        <section className="panel mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
+          <div><h2 className="font-bold">No telemetry yet for {data.selected.username}</h2>
+          <p className="text-sm text-slate-600">Risk and access decisions need a posture report from an enrolled device.</p></div>
+          <button className="rounded-md bg-violet-700 px-4 py-2 text-sm font-semibold text-white"
+            onClick={() => navigate(operator ? "Agent Enrollment" : "Devices")}>{operator ? "Enroll a device" : "View devices"}</button>
+        </section>}
+      {!loading && !error && content()}
       <DecisionModal decision={decision} onClose={() => setDecision(null)} />
     </AppShell>
   );

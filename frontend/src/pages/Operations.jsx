@@ -24,9 +24,9 @@ function UserSelector({ users, value, onChange, disabled }) {
   </label>;
 }
 
-export function Enrollment({ users }) {
+export function Enrollment({ users, initialUserId = null }) {
   const active = users.filter(user => user.is_active && user.status === "ACTIVE");
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(initialUserId);
   const id = active.find(user => user.id === selected)?.id ?? active[0]?.id;
   const [ttl, setTtl] = useState("60");
   const [result, setResult] = useState(null);

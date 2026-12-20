@@ -14,18 +14,18 @@ export default function UserProfile({ data, onDecisionSelect }) {
   ] : [];
 
   return (
-    <div className="grid grid-cols-[0.95fr_1.35fr] gap-5">
+    <div className="grid xl:grid-cols-[0.95fr_1.35fr] gap-5">
       <div className="space-y-5">
         <section className="panel p-5">
           <div className="metric-label">User Security Profile</div>
           <h2 className="mt-2 text-2xl font-bold text-slate-900">{data.selected?.display_name}</h2>
           <p className="text-sm text-slate-600">{data.selected?.username} / {data.selected?.role}</p>
-          <div className="mt-5"><RiskGauge score={data.risk?.risk_score || 0} level={data.risk?.risk_level || "LOW"} /></div>
+          <div className="mt-5">{data.risk ? <RiskGauge score={data.risk.risk_score} level={data.risk.risk_level} /> : <span>Risk not assessed</span>}</div>
           <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
             <Info label="Device" value={data.posture?.devices?.[0]?.device_id || "Unknown"} />
             <Info label="Location" value={latest?.location || data.posture?.devices?.[0]?.location || "Unknown"} />
             <Info label="OS" value={data.posture?.devices?.[0]?.os_version || "Unknown"} />
-            <Info label="Session" value="Monitored" />
+            <Info label="Session" value={latest ? "Telemetry received" : "Awaiting report"} />
           </div>
         </section>
         <section className="panel p-5">
@@ -35,6 +35,7 @@ export default function UserProfile({ data, onDecisionSelect }) {
       </div>
 
       <div className="space-y-5">
+        {data.risk && <>
         <section className="panel p-5">
           <div className="metric-label mb-3">AI-Assisted Risk Assessment</div>
           <div className="grid grid-cols-4 gap-3">
@@ -49,9 +50,9 @@ export default function UserProfile({ data, onDecisionSelect }) {
             ))}
           </div>
           <div className="mt-5">
-            <div className="metric-label mb-2">Why Is This User Risky?</div>
+            <div className="metric-label mb-2">Risk factors</div>
             <ul className="space-y-2 text-sm text-slate-700">
-              {(data.risk?.reasons || ["No elevated risk reasons reported."]).map((reason) => <li key={reason}>- {reason}</li>)}
+              {(data.risk?.reasons?.length ? data.risk.reasons : ["No elevated risk reasons reported."]).map((reason) => <li key={reason}>- {reason}</li>)}
             </ul>
           </div>
         </section>
@@ -71,6 +72,7 @@ export default function UserProfile({ data, onDecisionSelect }) {
           </div>
         </section>
 
+        </>}
         <section className="panel p-5">
           <div className="metric-label mb-3">Application Access Matrix</div>
           <AccessMatrix matrix={data.matrix || []} onSelect={onDecisionSelect} />
