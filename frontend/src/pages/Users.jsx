@@ -1,3 +1,4 @@
+import { AccountForm } from "./AccountLinks.jsx";
 import { useState } from "react";
 import { Ban, Eye, Plus, Save } from "lucide-react";
 import { Badge } from "../components/common/Badge.jsx";
@@ -12,7 +13,7 @@ const blankUser = {
   status: "ACTIVE"
 };
 
-export default function Users({ operator, data, onSelectUser, onCreateUser, onUpdateUser, onDisableUser }) {
+export default function Users({ admin, operator, data, onSelectUser, onCreateUser, onUpdateUser, onDisableUser }) {
   const [draft, setDraft] = useState(blankUser);
   const [editing, setEditing] = useState(null);
 
@@ -38,7 +39,9 @@ export default function Users({ operator, data, onSelectUser, onCreateUser, onUp
 
   return (
     <section className={operator ? "grid gap-4 xl:grid-cols-[360px_1fr]" : "grid gap-4"}>
-      {operator && <form onSubmit={submitNew} className="panel p-5">
+      {operator && <div className="space-y-4">
+        {admin && <AccountForm mode="invite" />}
+        <form onSubmit={submitNew} className="panel p-5">
         <div className="metric-label">Admin</div>
         <h2 className="mt-1 text-2xl font-bold text-slate-900">Add User</h2>
         <div className="mt-5 grid gap-3">
@@ -68,7 +71,7 @@ export default function Users({ operator, data, onSelectUser, onCreateUser, onUp
             Create User
           </button>
         </div>
-      </form>}
+      </form></div>}
       <section className="panel p-5">
         <div className="mb-4">
           <div className="metric-label">Users</div>

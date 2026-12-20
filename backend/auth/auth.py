@@ -4,6 +4,7 @@ import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend import models
@@ -26,33 +27,33 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
     return bcrypt.checkpw(plain_password.encode("utf-8"), password_hash.encode("utf-8"))
 
 
-def create_access_token(subject: str, expires_delta: timedelta | None = None, mfa_at: int | None = None) -> str:
+def create_access_token(subject: str, expires_delta: timedelta | None = None, mfa_at: int | None = None, *, version: int = 0) -> str:
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    payload = {"sub": subject, "exp": expire}
+    payload = {"sub": subject, "v": version, "exp": expire}
     if mfa_at:
         payload["mfa_at"] = mfa_at
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def create_gateway_token(subject: str, mfa_at: int | None = None) -> str:
+def create_gateway_token(subject: str, mfa_at: int | None = None, *, version: int = 0) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=SESSION_MINUTES)
-    payload = {"sub": subject, "aud": "gateway", "exp": expire}
+    payload = {"sub": subject, "v": version, "aud": "gateway", "exp": expire}
     if mfa_at:
         payload["mfa_at"] = mfa_at
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def create_mfa_pending_token(subject: str) -> str:
+def create_mfa_pending_token(subject: str, *, version: int = 0) -> str:
     """Short-lived proof that the password step passed. Audience 'mfa' means it never authenticates API calls."""
     expire = datetime.now(timezone.utc) + timedelta(minutes=5)
-    return jwt.encode({"sub": subject, "aud": "mfa", "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode({"sub": subject, "v": version, "aud": "mfa", "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def username_from_pending_token(token: str) -> str | None:
+def username_from_pending_token(token: str, db: Session) -> str | None:
     try:
-        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], audience="mfa").get("sub")
+        return _current_subject(db, jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], audience="mfa"))
     except jwt.PyJWTError:
         return None
 
@@ -66,10 +67,19 @@ def _payload(token: str) -> dict | None:
     return None
 
 
-def username_from_token(token: str) -> str | None:
+def _current_subject(db: Session, payload: dict | None) -> str | None:
+    if not payload:
+        return None
+    return db.query(models.User.username).filter_by(
+        username=payload.get("sub"), auth_version=payload.get("v", 0),
+        is_active=True, status="ACTIVE",
+    ).scalar()
+
+
+def username_from_token(token: str, db: Session) -> str | None:
     """Accepts a gateway session token or a regular access token."""
     payload = _payload(token)
-    return payload.get("sub") if payload else None
+    return _current_subject(db, payload)
 
 
 def mfa_at_from_token(token: str) -> int | None:
@@ -85,7 +95,7 @@ def authenticate_user(db: Session, username: str, password: str) -> models.User 
     clean_username = (username or "").strip()
     user = (
         db.query(models.User)
-        .filter(models.User.username.ilike(clean_username))
+        .filter(func.lower(models.User.username) == clean_username.lower())
         .first()
     )
     if not user and DEMO_MODE:
@@ -152,7 +162,7 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     user = db.query(models.User).filter(models.User.username == username).first()
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.auth_version != payload.get("v", 0):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",

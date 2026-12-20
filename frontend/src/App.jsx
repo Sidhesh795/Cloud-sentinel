@@ -9,6 +9,7 @@ import AuditLogs from "./pages/AuditLogs.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Devices from "./pages/Devices.jsx";
 import Incidents from "./pages/Incidents.jsx";
+import AccountLinks from "./pages/AccountLinks.jsx";
 import WorkspaceSignup from "./pages/WorkspaceSignup.jsx";
 import Login from "./pages/Login.jsx";
 import Organization from "./pages/Organization.jsx";
@@ -188,7 +189,7 @@ export default function App() {
       return <section className="panel p-5"><h2>No telemetry yet</h2><p>Risk and access decisions will appear once telemetry is available for {data.selected.username}.</p></section>;
     if (page === "Account Security") return <Security />;
     if (page === "Organization") return <Organization data={data} />;
-    if (page === "Users") return <Users operator={operator} {...shared} onCreateUser={handleCreateUser} onUpdateUser={handleUpdateUser} onDisableUser={handleDisableUser} />;
+    if (page === "Users") return <Users admin={currentUser?.role?.toUpperCase() === "ADMIN"} operator={operator} {...shared} onCreateUser={handleCreateUser} onUpdateUser={handleUpdateUser} onDisableUser={handleDisableUser} />;
     if (page === "Devices") return <Devices data={data} onRefreshDevice={handleDeviceHeartbeat} onSubmitHealthyPosture={handleHealthyPosture} />;
     if (page === "Security Posture") return <UserProfile {...shared} />;
     if (page === "Resources") return <Resources data={data} />;
@@ -196,8 +197,10 @@ export default function App() {
     if (page === "Audit Logs") return <AuditLogs events={data.events} />;
     if (page === "How It Works") return <SystemWorkflow {...shared} simulation={simulation} />;
     return <Dashboard {...shared} simulation={simulation} />;
-  }, [data, operator, page, simulation]);
+  }, [data, operator, page, simulation, currentUser?.role]);
 
+  const mode = new URLSearchParams(location.search).get("account");
+  if (["forgot", "reset", "accept"].includes(mode)) return <AccountLinks mode={mode} />;
   if (new URLSearchParams(location.search).has("signup")) return <WorkspaceSignup />;
   if (!currentUser && !getToken() && !new URLSearchParams(location.search).has("signin")) return <PublicHome onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
   if (!currentUser && !getToken()) return <Login onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;

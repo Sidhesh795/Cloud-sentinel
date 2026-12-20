@@ -25,7 +25,7 @@ def _finish_login(db: Session, user: User, mfa_at: int | None = None) -> LoginRe
     user.last_seen = now
     db.commit()
     return LoginResponse(
-        access_token=create_access_token(user.username, mfa_at=mfa_at),
+        access_token=create_access_token(user.username, version=user.auth_version, mfa_at=mfa_at),
         user=UserSummary.model_validate(user),
     )
 
@@ -41,7 +41,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     if user is None:
         username_failed(payload.username)
     if user is not None and user.mfa_enabled:
-        return LoginResponse(mfa_required=True, mfa_token=create_mfa_pending_token(user.username))
+        return LoginResponse(mfa_required=True, mfa_token=create_mfa_pending_token(user.username, version=user.auth_version))
     record_login(db, payload.username, user, ip)
     if user is None:
         raise HTTPException(
@@ -57,7 +57,7 @@ def verify_mfa(payload: MfaLoginRequest, request: Request, db: Session = Depends
     from backend.security import mfa
     from backend.security.behavior import record_login
 
-    username = username_from_pending_token(payload.mfa_token)
+    username = username_from_pending_token(payload.mfa_token, db)
     user = db.query(User).filter(User.username == username).first() if username else None
     if user is None or not user.is_active or not user.mfa_enabled:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="MFA session expired. Sign in again.")

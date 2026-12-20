@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend import models
@@ -53,7 +54,7 @@ def create_user(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can create admins")
     if db.query(models.User).filter(models.User.username == payload.username).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username already exists")
-    if db.query(models.User).filter(models.User.email == payload.email).first():
+    if db.query(models.User).filter(func.lower(models.User.email) == str(payload.email).lower()).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already exists")
 
     now = datetime.now(timezone.utc)
@@ -63,7 +64,7 @@ def create_user(
         password_hash=hash_password(payload.password),
         display_name=payload.display_name,
         role=requested_role,
-        email=str(payload.email),
+        email=str(payload.email).lower(),
         status=payload.status,
         is_active=payload.status == "ACTIVE",
         created_at=now,
@@ -106,7 +107,14 @@ def update_user(
     if requested_role == "ADMIN" and normalize_role(current_user.role) != "ADMIN":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can assign admins")
     if payload.email is not None:
-        user.email = str(payload.email)
+        email = str(payload.email).lower()
+        if email != user.email.lower():
+            if normalize_role(current_user.role) != "ADMIN":
+                raise HTTPException(403, "Only administrators can change recovery addresses.")
+            if db.query(models.User).filter(func.lower(models.User.email) == email).first():
+                raise HTTPException(409, "Email already exists")
+            user.auth_version += 1
+            user.email = email
     if payload.display_name is not None:
         user.display_name = payload.display_name
     if requested_role is not None:

@@ -81,7 +81,7 @@ def verify(request: Request, db: Session = Depends(get_db)) -> Response:
     if app is None:
         return _reply(403, "DENY", "Unknown protected resource")
     token = _token(request)
-    username = username_from_token(token) if token else None
+    username = username_from_token(token, db) if token else None
     user = db.query(models.User).filter(models.User.username == username).first() if username else None
     if user is None or not user.is_active or getattr(user, "status", "ACTIVE") != "ACTIVE":
         return _reply(401, "AUTH_REQUIRED", "Authentication required")
@@ -151,20 +151,20 @@ def set_upstream_host(
     clear_cache()
 
 
-def _set_cookie(response: Response, username: str, mfa_at: int | None = None) -> None:
+def _set_cookie(response: Response, user: models.User, mfa_at: int | None = None) -> None:
     response.set_cookie(
-        COOKIE, create_gateway_token(username, mfa_at=mfa_at), max_age=config.SESSION_MINUTES * 60,
+        COOKIE, create_gateway_token(user.username, version=user.auth_version, mfa_at=mfa_at), max_age=config.SESSION_MINUTES * 60,
         httponly=True, secure=config.IS_PRODUCTION, samesite="lax", domain=config.COOKIE_DOMAIN,
     )
 
 
 @router.post("/session", status_code=status.HTTP_204_NO_CONTENT)
 def create_session(request: Request, response: Response, db: Session = Depends(get_db)) -> None:
-    username = username_from_token(_token(request) or "")
+    username = username_from_token(_token(request) or "", db)
     if not username:
         raise HTTPException(status_code=401, detail="Not authenticated")
     token = _token(request) or ""
-    _set_cookie(response, username, mfa_at=mfa_at_from_token(token))
+    _set_cookie(response, db.query(models.User).filter_by(username=username).one(), mfa_at=mfa_at_from_token(token))
 
 
 def _safe_next(db: Session, target: str) -> str | None:
@@ -208,24 +208,24 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
     if next and destination is None:
         raise HTTPException(status_code=400, detail="Invalid redirect target")
     if user.mfa_enabled:
-        return HTMLResponse(_MFA_FORM.format(action="/api/enforce/login/mfa", msg="", nxt=html.escape(next, quote=True), tok=create_mfa_pending_token(user.username)))
+        return HTMLResponse(_MFA_FORM.format(action="/api/enforce/login/mfa", msg="", nxt=html.escape(next, quote=True), tok=create_mfa_pending_token(user.username, version=user.auth_version)))
     response = RedirectResponse(destination, status_code=303) if destination else HTMLResponse("Signed in. You can close this tab.")
-    _set_cookie(response, user.username)
+    _set_cookie(response, user)
     return response
 
 
-def _finish(db: Session, next: str, username: str, mfa_at: int) -> Response:
+def _finish(db: Session, next: str, user: models.User, mfa_at: int) -> Response:
     destination = _safe_next(db, next) if next else None
     if next and destination is None:
         raise HTTPException(status_code=400, detail="Invalid redirect target")
     response = RedirectResponse(destination, status_code=303) if destination else HTMLResponse("Signed in. You can close this tab.")
-    _set_cookie(response, username, mfa_at=mfa_at)
+    _set_cookie(response, user, mfa_at=mfa_at)
     return response
 
 
 @router.post("/login/mfa", include_in_schema=False, dependencies=[Depends(ip_limit("mfa", "RL_MFA_PER_MIN"))])
 def login_mfa(request: Request, mfa_token: str = Form(...), code: str = Form(...), next: str = Form(""), db: Session = Depends(get_db)):
-    username = username_from_pending_token(mfa_token)
+    username = username_from_pending_token(mfa_token, db)
     user = db.query(models.User).filter(models.User.username == username).first() if username else None
     if user is None or not user.is_active or not user.mfa_enabled:
         return HTMLResponse(_FORM.format(msg="<p style=color:#b00>Session expired. Sign in again.</p>", nxt=html.escape(next, quote=True)), status_code=401)
@@ -236,12 +236,12 @@ def login_mfa(request: Request, mfa_token: str = Form(...), code: str = Form(...
     record_login(db, user.username, user if ok else None, request.client.host if request.client else None)
     if not ok:
         return HTMLResponse(_MFA_FORM.format(action="/api/enforce/login/mfa", msg="<p style=color:#b00>Invalid code</p>", nxt=html.escape(next, quote=True), tok=html.escape(mfa_token, quote=True)), status_code=401)
-    return _finish(db, next, user.username, int(time.time()))
+    return _finish(db, next, user, int(time.time()))
 
 
 @router.get("/stepup", response_class=HTMLResponse, include_in_schema=False)
 def stepup_page(request: Request, next: str = "", db: Session = Depends(get_db)) -> HTMLResponse:
-    username = username_from_token(_token(request) or "")
+    username = username_from_token(_token(request) or "", db)
     user = db.query(models.User).filter(models.User.username == username).first() if username else None
     if user is None:
         return HTMLResponse(_FORM.format(msg="", nxt=html.escape(next, quote=True)), status_code=401)
@@ -252,7 +252,7 @@ def stepup_page(request: Request, next: str = "", db: Session = Depends(get_db))
 
 @router.post("/stepup", include_in_schema=False, dependencies=[Depends(ip_limit("mfa", "RL_MFA_PER_MIN"))])
 def stepup_submit(request: Request, code: str = Form(...), next: str = Form(""), db: Session = Depends(get_db)):
-    username = username_from_token(_token(request) or "")
+    username = username_from_token(_token(request) or "", db)
     user = db.query(models.User).filter(models.User.username == username).first() if username else None
     if user is None or not user.mfa_enabled:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -262,4 +262,4 @@ def stepup_submit(request: Request, code: str = Form(...), next: str = Form(""),
         return HTMLResponse("<p>Too many attempts. Try again later.</p>", status_code=429)
     if not ok:
         return HTMLResponse(_MFA_FORM.format(action="/api/enforce/stepup", msg="<p style=color:#b00>Invalid code</p>", nxt=html.escape(next, quote=True), tok=""), status_code=401)
-    return _finish(db, next, user.username, int(time.time()))
+    return _finish(db, next, user, int(time.time()))

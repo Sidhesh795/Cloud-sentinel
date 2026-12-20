@@ -34,13 +34,18 @@ class Finish(BaseModel):
 
 
 def send_link(email: str, token: str):
+    send_email_link(email, token, "signup=verify", "Verify your email to create a CloudSentinel workspace",
+                    "Create your workspace within 20 minutes")
+
+
+def send_email_link(email: str, token: str, query: str, subject: str, instruction: str):
     origin = os.getenv("SIGNUP_PUBLIC_ORIGIN", "").rstrip("/")
     sender = os.getenv("SIGNUP_FROM_EMAIL")
     key = os.getenv("RESEND_API_KEY")
     if not (origin.startswith("https://") and sender and key):
         raise HTTPException(503, "Workspace verification email is unavailable.")
-    data = {"from": sender, "to": [email], "subject": "Verify your email to create a CloudSentinel workspace",
-            "text": f"Create your workspace within 20 minutes:\n{origin}/?signup=verify#token={token}\n\nIf you did not request this, you can ignore this email."}
+    data = {"from": sender, "to": [email], "subject": subject,
+            "text": f"{instruction}:\n{origin}/?{query}#token={token}\n\nIf you did not request this, you can ignore this email."}
     request = Request("https://api.resend.com/emails", data=json.dumps(data).encode(),
                       headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
                                "User-Agent": "CloudSentinel/1.0"})

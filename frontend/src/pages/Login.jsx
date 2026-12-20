@@ -132,6 +132,7 @@ export default function Login({ onLogin, onMfaVerify }) {
         >
           {loading ? "Authenticating" : mfaToken ? "Verify" : "Enter Control Center"}
         </button>
+        {!demo && !mfaToken && <a href="/?account=forgot" className="mt-4 block text-center text-sm font-semibold text-violet-800 underline">Forgot password?</a>}
         {demo && !mfaToken && <p className="mt-4 text-xs text-slate-500 flex items-center gap-1.5">
           <KeyRound className="h-3 w-3" /> Password for all demo accounts: <code className="text-slate-700">CloudDemo123!</code>
         </p>}

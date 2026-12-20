@@ -90,4 +90,4 @@ def stepup(body: CodeBody, user: models.User = Depends(get_current_user), db: Se
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA is not enabled")
     if not mfa.check_code(db, user, body.code):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid code")
-    return {"access_token": create_access_token(user.username, mfa_at=int(datetime.now(timezone.utc).timestamp())), "token_type": "bearer"}
+    return {"access_token": create_access_token(user.username, version=user.auth_version, mfa_at=int(datetime.now(timezone.utc).timestamp())), "token_type": "bearer"}
