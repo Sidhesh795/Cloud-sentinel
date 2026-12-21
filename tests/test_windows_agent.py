@@ -1,4 +1,5 @@
 import argparse
+import ctypes
 import json
 import os
 import subprocess
@@ -8,6 +9,22 @@ import threading
 import pytest
 
 from agent import cli, collectors, secure_store as store
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows security descriptors")
+def test_private_dir_rejects_an_unprotected_directory(tmp_path):
+    with pytest.raises(PermissionError):
+        store.private_dir(tmp_path)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows security descriptors")
+def test_private_dir_accepts_its_own_protected_directory(tmp_path):
+    if not ctypes.windll.shell32.IsUserAnAdmin():
+        pytest.skip("Creating a directory owned by Administrators requires elevation")
+    directory = tmp_path / "private"
+    store.private_dir(directory)
+    store.private_dir(directory)
+    assert directory.is_dir()
 
 
 def test_portable_round_trip(tmp_path, monkeypatch):

@@ -85,9 +85,9 @@ def cmd_once(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_run(args: argparse.Namespace, stop_event=None) -> int:
+def cmd_run(args: argparse.Namespace, stop_event=None, *, config=None) -> int:
     stop = stop_event or Event()
-    cfg = load_config()
+    cfg = load_config() if config is None else config
     server, secret = validate_server(cfg["server"]), cfg["device_secret"]
     interval, last_posture, failures, loops = 30, 0.0, 0, 0
     while not stop.is_set():

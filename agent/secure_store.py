@@ -26,28 +26,61 @@ def system_tool(name):
     return str(Path(os.environ["SystemRoot"]) / "System32" / name)
 
 
-# Create the directory with its final protected DACL. Refuse a pre-created
-# directory with a different owner, extra grants, or a junction.
-_DIR_ACL = r"""
-$ErrorActionPreference = 'Stop'
-$p = $env:CS_PRIVATE_DIR
-$acl = New-Object System.Security.AccessControl.DirectorySecurity
-$acl.SetSecurityDescriptorSddlForm('O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)')
-[void][IO.Directory]::CreateDirectory($p, $acl)
-if (([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Reparse point' }
-$actual = Get-Acl -LiteralPath $p
-$section = [Security.AccessControl.AccessControlSections]::Access
-if ($actual.GetOwner([Security.Principal.SecurityIdentifier]).Value -notin 'S-1-5-32-544','S-1-5-18' -or
-    $actual.GetSecurityDescriptorSddlForm($section) -ne $acl.GetSecurityDescriptorSddlForm($section)) {
-    throw 'Unsafe data directory owner or permissions'
-}
-"""
-
-
 def private_dir(path):
-    subprocess.run([system_tool(r"WindowsPowerShell\v1.0\powershell.exe"), "-NoProfile",
-                    "-NonInteractive", "-Command", _DIR_ACL], check=True,
-                   env={**os.environ, "CS_PRIVATE_DIR": str(path)}, timeout=20)
+    """Atomically create with a protected DACL, then verify even existing directories."""
+    from ctypes import wintypes as w
+
+    class SecurityAttributes(ctypes.Structure):
+        _fields_ = [("length", w.DWORD), ("descriptor", w.LPVOID), ("inherit", w.BOOL)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    security = ctypes.WinDLL("advapi32", use_last_error=True)
+    create_sd = security.ConvertStringSecurityDescriptorToSecurityDescriptorW
+    create_sd.argtypes = [w.LPCWSTR, w.DWORD, ctypes.POINTER(w.LPVOID), ctypes.POINTER(w.DWORD)]
+    create_sd.restype = w.BOOL
+    create_dir = kernel.CreateDirectoryW
+    create_dir.argtypes = [w.LPCWSTR, ctypes.POINTER(SecurityAttributes)]
+    create_dir.restype = w.BOOL
+    read_sd = security.GetNamedSecurityInfoW
+    read_sd.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, ctypes.POINTER(w.LPVOID),
+                        ctypes.POINTER(w.LPVOID), ctypes.POINTER(w.LPVOID),
+                        ctypes.POINTER(w.LPVOID), ctypes.POINTER(w.LPVOID)]
+    read_sd.restype = w.DWORD
+    to_string = security.ConvertSecurityDescriptorToStringSecurityDescriptorW
+    to_string.argtypes = [w.LPVOID, w.DWORD, w.DWORD, ctypes.POINTER(w.LPWSTR), ctypes.POINTER(w.DWORD)]
+    to_string.restype = w.BOOL
+    free = kernel.LocalFree
+    free.argtypes = [w.LPVOID]
+    free.restype = w.LPVOID
+
+    dacl = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
+    expected = w.LPVOID()
+    actual = w.LPVOID()
+    rendered = w.LPWSTR()
+    try:
+        if not create_sd("O:BA" + dacl, 1, ctypes.byref(expected), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        attributes = SecurityAttributes(ctypes.sizeof(SecurityAttributes), expected, False)
+        if not create_dir(str(path), ctypes.byref(attributes)):
+            error = ctypes.get_last_error()
+            if error != 183:  # ERROR_ALREADY_EXISTS
+                raise ctypes.WinError(error)
+        info = path.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise PermissionError("Expected a directory without a reparse point")
+        # SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION
+        flags = 1 | 4
+        error = read_sd(str(path), 1, flags, None, None, None, None, ctypes.byref(actual))
+        if error:
+            raise ctypes.WinError(error)
+        if not to_string(actual, 1, flags, ctypes.byref(rendered), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if rendered.value not in ("O:BA" + dacl, "O:SY" + dacl):
+            raise PermissionError("Unsafe data directory owner or permissions")
+    finally:
+        free(rendered)
+        free(actual)
+        free(expected)
 
 
 def _crypt(data, protect):

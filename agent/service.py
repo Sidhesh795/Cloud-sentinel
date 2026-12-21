@@ -7,7 +7,7 @@ import threading
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from agent.secure_store import data_dir, load, private_dir, system_tool
+from agent.secure_store import config_path, data_dir, load, private_dir, system_tool
 
 NAME = "CloudSentinelAgent"
 log = logging.getLogger("cloudsentinel.agent")
@@ -97,14 +97,17 @@ def dispatch(args):
         def run():
             nonlocal result
             try:
-                result = cmd_run(argparse.Namespace(posture_interval=300, max_loops=0), stop)
+                result = cmd_run(argparse.Namespace(posture_interval=300, max_loops=0), stop, config=config)
             except (Exception, SystemExit) as exc:
                 log.error("Agent stopped (%s). Check enrollment and storage permissions.", type(exc).__name__)
 
         try:
             report(2)
             directory = data_dir()
-            private_dir(directory)
+            path = config_path()
+            if path != directory / "agent.dat":
+                private_dir(directory)
+            config = load(path)
             private_dir(directory / "logs")
             with_log = RotatingFileHandler(directory / "logs" / "agent.log", maxBytes=1024*1024,
                                           backupCount=5, encoding="utf-8")
