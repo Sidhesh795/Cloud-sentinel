@@ -22,7 +22,12 @@ INVALID = "Razorpay returned an unexpected subscription. Contact the workspace a
 
 
 def enabled():
-    return not config.DEMO_MODE and os.getenv("BILLING_MODE") == "razorpay_test"
+    return not config.DEMO_MODE and os.getenv("BILLING_MODE") == "razorpay_workspace_test"
+
+
+def eligible(db, org_id):
+    org = db.get(Organization, org_id) if enabled() and org_id else None
+    return bool(org and org.billing_test_enabled)
 
 
 def plan_id(tier):
@@ -103,7 +108,7 @@ def used(db, org_id):
 
 
 def require_seat(db, org_id):
-    if not enabled() or not org_id:
+    if not eligible(db, org_id):
         return
     lock_workspace(db, org_id)
     tier = effective(db.get(Subscription, org_id))

@@ -31,10 +31,11 @@ def plans():
 
 
 def summary(db, org_id):
-    sub = db.get(Subscription, org_id)
+    allowed = pay.eligible(db, org_id)
+    sub = db.get(Subscription, org_id) if allowed else None
     tier = pay.effective(sub)
     return dict(tier=tier, seats=pay.PLANS[tier]["seats"], used=pay.used(db, org_id),
-                checkout_enabled=pay.configured(), limits_enabled=pay.enabled(),
+                checkout_enabled=allowed and pay.configured(), limits_enabled=allowed,
                 status=sub.status if sub else "free", subscription=sub.tier if sub else None,
                 period_end=sub.period_end if sub else None,
                 cancel_requested=bool(sub and sub.cancel_requested),
@@ -47,6 +48,8 @@ def billing(org: Organization = Depends(workspace), db: Session = Depends(get_db
 
 
 def current(db, org_id):
+    if not pay.eligible(db, org_id):
+        raise HTTPException(403, "Test checkout is unavailable for this workspace.")
     limiter.check(f"billing:{org_id}", 20, 60)
     if not pay.configured():
         raise HTTPException(503, "Configure Razorpay test credentials first.")
@@ -130,7 +133,7 @@ def webhook(request: Request, raw: bytes = Depends(raw_body), db: Session = Depe
     except (KeyError, TypeError, AttributeError, ValueError):
         raise HTTPException(400, "Invalid webhook body.") from None
     org_id = db.query(Subscription.organization_id).filter_by(provider_id=sid).scalar()
-    if org_id is not None:
+    if pay.eligible(db, org_id):
         pay.lock_workspace(db, org_id)
         receipt = hashlib.sha256(raw).hexdigest()
         sub = db.get(Subscription, org_id)

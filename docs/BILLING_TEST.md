@@ -19,7 +19,7 @@ Prices and limits live in backend/billing.py. Admins count toward the limit. Inv
 2. In the [Razorpay Dashboard](https://dashboard.razorpay.com/), select Test Mode. Under Account & Settings → API Keys, generate test keys. Store the secret privately.
 3. In Subscriptions, create three INR plans with a one-month interval. For the dashboard use rupees. For the API use 29900, 69900 and 149900 paise. Save the three plan IDs separately.
 4. Register an HTTPS webhook for the test backend at `/api/billing/webhook`. Subscribe to subscription events including authenticated, activated, charged, pending, halted, paused, resumed, cancelled and completed as available. Use a separate random webhook secret. Keep test and live settings separate.
-5. Set backend variables RAZORPAY_KEY_ID (must start with rzp_test_), RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, RAZORPAY_STARTER_PLAN_ID, RAZORPAY_TEAM_PLAN_ID, RAZORPAY_BUSINESS_PLAN_ID, DEMO_MODE=false and BILLING_MODE=razorpay_test. The last variable also enables seat enforcement. Only enable it on a test instance.
+5. Set backend variables RAZORPAY_KEY_ID (must start with rzp_test_), RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, RAZORPAY_STARTER_PLAN_ID, RAZORPAY_TEAM_PLAN_ID, RAZORPAY_BUSINESS_PLAN_ID, DEMO_MODE=false and BILLING_MODE=razorpay_workspace_test. Before applying the billing-scope migration, set BILLING_TEST_SEED_ADMIN to the existing staging admin username. The migration marks that admin’s current workspace once. Other workspaces retain free access without seat enforcement. Only marked workspaces can use test checkout. Only enable it on a test instance.
 6. Build the frontend with VITE_API_BASE_URL pointing to that backend. Allow that frontend origin on the backend.
 
 ## Acceptance

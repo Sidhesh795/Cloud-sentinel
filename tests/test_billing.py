@@ -17,12 +17,14 @@ BASE = "/api/billing"
 def admin(client, monkeypatch):
     monkeypatch.setattr(billing.config, "DEMO_MODE", False)
     monkeypatch.setattr(account_links, "DEMO_MODE", False)
-    for key, value in dict(BILLING_MODE="razorpay_test", RAZORPAY_KEY_ID="rzp_test_mock",
+    for key, value in dict(BILLING_MODE="razorpay_workspace_test", RAZORPAY_KEY_ID="rzp_test_mock",
                            RAZORPAY_KEY_SECRET="fake", RAZORPAY_WEBHOOK_SECRET="mock-hook",
                            RAZORPAY_STARTER_PLAN_ID="plan_starter", RAZORPAY_TEAM_PLAN_ID="plan_team", RAZORPAY_BUSINESS_PLAN_ID="plan_business").items():
         monkeypatch.setenv(key, value)
     with TestingSessionLocal() as db:
-        db.query(User).one().role = "ADMIN"
+        user = db.query(User).one()
+        user.role = "ADMIN"
+        user.organization.billing_test_enabled = True
         db.commit()
     return client
 
@@ -102,7 +104,11 @@ def test_workspace_boundary(admin, gateway):
         db.query(User).one().organization_id = org.id
         db.commit()
     assert admin.get(BASE).json()["checkout_url"] is None
-    assert admin.post(BASE+"/cancel").status_code == 409
+    assert not admin.get(BASE).json()["limits_enabled"]
+    assert not admin.get(BASE).json()["checkout_enabled"]
+    assert admin.post(BASE+"/checkout", json={"tier":"starter"}).status_code == 403
+    assert admin.post(BASE+"/refresh").status_code == 403
+    assert admin.post(BASE+"/cancel").status_code == 403
 
 
 def test_seat_cap(admin, monkeypatch):
