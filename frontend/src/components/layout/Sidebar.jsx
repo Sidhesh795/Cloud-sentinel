@@ -1,4 +1,4 @@
-import { Activity, Building2, ClipboardList, Cloud, KeyRound, Laptop, LayoutDashboard, ShieldAlert, Users, Workflow } from "lucide-react";
+import { CreditCard, Activity, Building2, ClipboardList, Cloud, KeyRound, Laptop, LayoutDashboard, ShieldAlert, Users, Workflow } from "lucide-react";
 
 const items = [
   ["Overview", LayoutDashboard],
@@ -13,8 +13,9 @@ const items = [
   ["Account Security", KeyRound]
 ];
 
-export default function Sidebar({ current, operator, onNavigate }) {
+export default function Sidebar({ admin, current, operator, onNavigate }) {
   const visible = operator ? [...items, ["Agent Enrollment", Laptop], ["Host Mapping", Cloud], ["Behavior Review", Activity]] : items;
+  if (admin && operator) visible.splice(2, 0, ["Billing", CreditCard]);
   return (
     <aside className="flex h-screen overflow-y-auto w-64 shrink-0 flex-col border-r border-sentinel-border bg-sentinel-panel2 px-4 py-5">
       <div className="mb-8">

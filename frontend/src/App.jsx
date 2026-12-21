@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import WorkspaceBar from "./components/layout/WorkspaceBar.jsx";
+import Billing, { Pricing } from "./pages/Billing.jsx";
 import AppShell from "./components/layout/AppShell.jsx";
 import DecisionModal from "./components/security/DecisionModal.jsx";
 import { ErrorBlock, LoadingBlock } from "./components/common/StateBlock.jsx";
@@ -236,6 +237,7 @@ export default function App() {
       <p>The agent reports device posture. CloudSentinel combines those signals with user behavior and evaluates each application using its sensitivity and the requested action.</p>
       <p>Choose a user with telemetry to see the live workflow.</p>
     </section>;
+    if (admin && page === "Billing") return <Billing />;
     if (page === "Account Security") return <Security />;
     if (page === "Organization") return <Organization data={data} onSetup={admin ? () => navigate("Setup", selectedUserId, data.organization?.setup_step) : null} />;
     if (page === "Users") return <Users admin={currentUser?.role?.toUpperCase() === "ADMIN"} operator={operator} {...shared} onCreateUser={handleCreateUser} onUpdateUser={handleUpdateUser} onDisableUser={handleDisableUser} />;
@@ -265,7 +267,7 @@ export default function App() {
   }
 
   return (
-    <AppShell operator={operator} page={page} onNavigate={navigate} applications={data?.applications || []} organization={data?.organization}>
+    <AppShell admin={admin} operator={operator} page={page} onNavigate={navigate} applications={data?.applications || []} organization={data?.organization}>
       {currentUser && <WorkspaceBar page={page} data={loading ? null : data} navigate={navigate} canBack={route.depth > 0} operator={operator} />}
       {loading && <LoadingBlock />}
       {!loading && error && <ErrorBlock message={error} />}
@@ -286,13 +288,14 @@ function PublicHome(props) {
   return <div>
     <div className="bg-sentinel-panel2 p-6 text-slate-900 md:p-12">
       <div className="mx-auto max-w-5xl">
-        <nav className="flex justify-between border-b border-sentinel-border pb-4"><strong>CloudSentinel</strong><a href="#signin">Sign in</a></nav>
+        <nav className="flex justify-between border-b border-sentinel-border pb-4"><strong>CloudSentinel</strong><div className="flex gap-5"><a href="#pricing">Pricing</a><a href="#signin">Sign in</a></div></nav>
         <header className="max-w-3xl py-12">
           <h1 className="text-5xl font-bold leading-tight md:text-7xl">Access that changes with device risk.</h1>
           <p className="my-6 max-w-2xl text-xl">Protect internal applications with a gateway that checks device health, user activity and resource sensitivity on each access decision.</p>
           <a className="inline-block rounded-md bg-violet-700 px-5 py-3 font-semibold text-white" href="/?signup=start">Create a workspace</a>
           <a className="ml-4 inline-block py-3 text-violet-800 underline" href="/product.html">See how access decisions work</a>
         </header>
+        <Pricing />
       </div>
     </div>
     <div id="signin"><Login {...props} /></div>

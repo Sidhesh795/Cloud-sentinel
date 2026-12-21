@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from backend.api.signup import Start, send_email_link
 from backend.auth.auth import hash_password, require_roles
 from backend.config import DEMO_MODE
+from backend.billing import require_seat
 from backend.database import get_db
 from backend.models import AccountLink, User, utcnow
 from backend.security.ratelimit import ip_limit, limiter
@@ -103,6 +104,7 @@ def invite(body: Start, db: Session = Depends(get_db), admin: User = Depends(req
     limiter.check("invite-email:" + digest(email), 3, 600)
     if db.scalar(select(User.id).where(func.lower(User.email) == email)):
         raise HTTPException(409, "This address cannot be invited.")
+    require_seat(db, admin.organization_id)
     token = issue(db, admin, email, "invite", 1440)
     try:
         send_email_link(email, token, "account=accept", "CloudSentinel employee invitation",
@@ -126,6 +128,7 @@ def accept(body: Acceptance, db: Session = Depends(get_db)):
         raise invalid()
     if db.scalar(select(User.id).where(func.lower(User.username) == body.username)):
         raise HTTPException(409, "Choose another username.")
+    require_seat(db, link.organization_id)
     db.add(User(username=body.username, display_name=body.username, email=link.email,
                 organization_id=link.organization_id, role="EMPLOYEE", password_hash=hash_password(body.password)))
     try:
