@@ -3,7 +3,7 @@ import { createServer } from "vite";
 
 test.use({channel: process.env.PLAYWRIGHT_CHANNEL || "chrome"});
 let server, origin;
-const plans = {free:{price:0,seats:5},team:{price:1499,seats:25},business:{price:4999,seats:100}};
+const plans = {free:{price:0,seats:5},starter:{price:299,seats:15},team:{price:699,seats:50},business:{price:1499,seats:150}};
 test.beforeAll(async () => {
   server = await createServer({server:{host:"127.0.0.1",port:5187}});
   await server.listen();
@@ -22,7 +22,7 @@ async function mock(page, role) {
       expect(req.postDataJSON()).toEqual({tier:"team"});
       Object.assign(account,{status:"created",subscription:"team",checkout_url:"https://rzp.io/i/test"});
     }
-    if (path === "billing/refresh") Object.assign(account,{status:"active",tier:"team",seats:25,checkout_url:null});
+    if (path === "billing/refresh") Object.assign(account,{status:"active",tier:"team",seats:50,checkout_url:null});
     if (path === "billing/cancel") account.cancel_requested = true;
     return route.fulfill({json:({
       "billing/plans":plans,billing:account,"billing/checkout":account,"billing/refresh":account,"billing/cancel":account,
@@ -38,7 +38,7 @@ test("public prices and no payment fields on mobile", async ({page}) => {
   await mock(page);
   await page.getByText("Pricing",{exact:true}).click();
   await expect(page.getByText("₹1,499")).toBeVisible();
-  await expect(page.getByText("₹4,999")).toBeVisible();
+  await expect(page.getByText("₹699")).toBeVisible();
   await expect(page.locator("#pricing input")).toHaveCount(0);
   expect(await page.locator("#pricing").evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
 });
@@ -51,7 +51,7 @@ test("admin checkout stays free until confirmation, then accepts cancellation", 
   await expect(page.getByRole("link",{name:/Open Razorpay/})).toHaveAttribute("href","https://rzp.io/i/test");
   await expect(page.getByText("Free workspace")).toBeVisible();
   await click("Refresh status");
-  await expect(page.getByText("2 of 25 active seats")).toBeVisible();
+  await expect(page.getByText("2 of 50 active seats")).toBeVisible();
   await click("Cancel subscription");
   await click("Confirm cancellation");
   await expect(page.getByText(/Cancellation requested/)).toBeVisible();

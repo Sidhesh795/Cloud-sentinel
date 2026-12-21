@@ -13,8 +13,9 @@ from backend.models import Organization, Subscription, User
 # Monthly INR, active members including administrators.
 PLANS = {
     "free": {"price": 0, "seats": 5},
-    "team": {"price": 1499, "seats": 25},
-    "business": {"price": 4999, "seats": 100},
+    "starter": {"price": 299, "seats": 15},
+    "team": {"price": 699, "seats": 50},
+    "business": {"price": 1499, "seats": 150},
 }
 TERMINAL = {"cancelled", "completed", "expired"}
 INVALID = "Razorpay returned an unexpected subscription. Contact the workspace administrator."
@@ -29,10 +30,10 @@ def plan_id(tier):
 
 
 def configured():
-    ids = {plan_id(tier) for tier in ("team", "business")}
+    ids = {plan_id(tier) for tier in ("starter", "team", "business")}
     return bool(enabled() and os.getenv("RAZORPAY_KEY_ID", "").startswith("rzp_test_")
                 and os.getenv("RAZORPAY_KEY_SECRET") and os.getenv("RAZORPAY_WEBHOOK_SECRET")
-                and len(ids) == 2 and all(re.fullmatch(r"plan_[a-zA-Z0-9]+", x) for x in ids))
+                and len(ids) == 3 and all(re.fullmatch(r"plan_[a-zA-Z0-9]+", x) for x in ids))
 
 
 def provider(method, path, body=None):

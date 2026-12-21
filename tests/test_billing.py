@@ -19,7 +19,7 @@ def admin(client, monkeypatch):
     monkeypatch.setattr(account_links, "DEMO_MODE", False)
     for key, value in dict(BILLING_MODE="razorpay_test", RAZORPAY_KEY_ID="rzp_test_mock",
                            RAZORPAY_KEY_SECRET="fake", RAZORPAY_WEBHOOK_SECRET="mock-hook",
-                           RAZORPAY_TEAM_PLAN_ID="plan_team", RAZORPAY_BUSINESS_PLAN_ID="plan_business").items():
+                           RAZORPAY_STARTER_PLAN_ID="plan_starter", RAZORPAY_TEAM_PLAN_ID="plan_team", RAZORPAY_BUSINESS_PLAN_ID="plan_business").items():
         monkeypatch.setenv(key, value)
     with TestingSessionLocal() as db:
         db.query(User).one().role = "ADMIN"
@@ -36,7 +36,7 @@ def gateway(monkeypatch):
     def fake(method, path, body=None):
         calls.append((method, path, body))
         if path.startswith("plans/"):
-            return dict(id="plan_team", interval=1, period="monthly", item=dict(currency="INR", amount=149900))
+            return dict(id="plan_team", interval=1, period="monthly", item=dict(currency="INR", amount=69900))
         return state.copy()
 
     monkeypatch.setattr(billing, "provider", fake)
@@ -143,7 +143,7 @@ def test_business_test_transport(admin, monkeypatch):
         assert not kwargs["follow_redirects"]
         requests.append(url)
         if method == "GET":
-            result = dict(id="plan_business", interval=1, period="monthly", item=dict(currency="INR", amount=499900))
+            result = dict(id="plan_business", interval=1, period="monthly", item=dict(currency="INR", amount=149900))
         else:
             assert kwargs["json"]["plan_id"] == "plan_business"
             assert kwargs["json"]["total_count"] == 12

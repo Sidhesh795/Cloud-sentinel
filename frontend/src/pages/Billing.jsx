@@ -4,8 +4,8 @@ import { api } from "../services/api";
 
 const choice = "focus-ring inline-flex items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-50";
 const quiet = "focus-ring inline-flex items-center justify-center gap-2 rounded-lg border border-sentinel-border bg-white px-4 py-3 text-sm font-semibold text-violet-800 disabled:opacity-50";
-const names = { free: "Free", team: "Team", business: "Business" };
-const description = { free: "Evaluate access policies with a small group.", team: "Roll out device checks to one team.", business: "Bring several teams into a single workspace." };
+const names = { free: "Free", starter: "Starter", team: "Team", business: "Business" };
+const description = { free: "Evaluate access policies with a small group.", starter: "Protect your first team of up to 15 people.", team: "Roll out device checks to one team.", business: "Bring several teams into a single workspace." };
 const price = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 export function Pricing({ account, busy, checkout }) {
@@ -21,7 +21,7 @@ export function Pricing({ account, busy, checkout }) {
       <p className="mt-2 text-slate-600">Start free. Each active member, including an administrator, uses one seat.</p>
     </div>}
     {failed ? <p role="alert">Pricing is temporarily unavailable.</p> : !plans ? <p>Loading plans…</p> :
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Object.entries(plans).map(([id,plan]) => {
           const current = account?.tier === id;
           return <article key={id} className={"panel flex flex-col gap-4 p-6 " + (current || (!account && id === "team") ? "ring-2 ring-violet-600" : "")}>
@@ -38,6 +38,7 @@ export function Pricing({ account, busy, checkout }) {
           </article>;
         })}
       </div>}
+    <p><strong>Enterprise</strong> · Contact sales for custom workspace pricing.</p>
     <p className="text-sm text-slate-600">Test pricing in INR. Paid plans run for up to 12 monthly cycles. No real payments are collected.</p>
   </section>;
 }

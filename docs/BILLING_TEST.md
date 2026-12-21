@@ -7,8 +7,9 @@ This branch is for test transactions only. Never put credentials in Git, fronten
 | Plan | Workspace price per month | Active seats |
 |---|---:|---:|
 | Free | ₹0 | 5 |
-| Team | ₹1,499 | 25 |
-| Business | ₹4,999 | 100 |
+| Starter | ₹299 | 15 |
+| Team | ₹699 | 50 |
+| Business | ₹1,499 | 150 |
 
 Prices and limits live in backend/billing.py. Admins count toward the limit. Invitations do not reserve seats. The API rechecks capacity when an invitation is accepted, a user is created or a disabled account is reactivated. Existing members retain access after a downgrade. A plan does not change resource authorization.
 
@@ -16,9 +17,9 @@ Prices and limits live in backend/billing.py. Admins count toward the limit. Inv
 
 1. Use an isolated, non-demo backend with its own database. Run `python -m alembic upgrade head`. Leave BILLING_MODE unset to keep checkout and limits disabled.
 2. In the [Razorpay Dashboard](https://dashboard.razorpay.com/), select Test Mode. Under Account & Settings → API Keys, generate test keys. Store the secret privately.
-3. In Subscriptions, create two INR plans with a one-month interval. For the dashboard use rupees. For the API use 149900 and 499900 paise. Save the two plan IDs separately.
+3. In Subscriptions, create three INR plans with a one-month interval. For the dashboard use rupees. For the API use 29900, 69900 and 149900 paise. Save the three plan IDs separately.
 4. Register an HTTPS webhook for the test backend at `/api/billing/webhook`. Subscribe to subscription events including authenticated, activated, charged, pending, halted, paused, resumed, cancelled and completed as available. Use a separate random webhook secret. Keep test and live settings separate.
-5. Set backend variables RAZORPAY_KEY_ID (must start with rzp_test_), RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, RAZORPAY_TEAM_PLAN_ID, RAZORPAY_BUSINESS_PLAN_ID, DEMO_MODE=false and BILLING_MODE=razorpay_test. The last variable also enables seat enforcement. Only enable it on a test instance.
+5. Set backend variables RAZORPAY_KEY_ID (must start with rzp_test_), RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET, RAZORPAY_STARTER_PLAN_ID, RAZORPAY_TEAM_PLAN_ID, RAZORPAY_BUSINESS_PLAN_ID, DEMO_MODE=false and BILLING_MODE=razorpay_test. The last variable also enables seat enforcement. Only enable it on a test instance.
 6. Build the frontend with VITE_API_BASE_URL pointing to that backend. Allow that frontend origin on the backend.
 
 ## Acceptance

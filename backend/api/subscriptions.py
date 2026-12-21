@@ -22,7 +22,7 @@ router = APIRouter(prefix="/billing", tags=["billing"])
 
 class Checkout(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    tier: Literal["team", "business"]
+    tier: Literal["starter", "team", "business"]
 
 
 @router.get("/plans")
