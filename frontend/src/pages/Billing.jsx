@@ -8,23 +8,18 @@ const names = { free: "Free", starter: "Starter", team: "Team", business: "Busin
 const description = { free: "Evaluate access policies with a small group.", starter: "Protect your first team of up to 15 people.", team: "Roll out device checks to one team.", business: "Bring several teams into a single workspace." };
 const price = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
-export function Pricing({ account, busy, checkout }) {
+function Pricing({ account, busy, checkout }) {
   const [plans, setPlans] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     api.get("/api/billing/plans").then(r => setPlans(r.data)).catch(() => setFailed(true));
   }, []);
   return <section id="pricing" className="mx-auto max-w-5xl space-y-5 py-8 text-slate-900">
-    {!account && <div>
-      <div className="metric-label text-violet-700">Preview pricing</div>
-      <h2 className="mt-2 text-3xl font-bold">One price per workspace</h2>
-      <p className="mt-2 text-slate-600">Start free. Each active member, including an administrator, uses one seat.</p>
-    </div>}
     {failed ? <p role="alert">Pricing is temporarily unavailable.</p> : !plans ? <p>Loading plans…</p> :
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Object.entries(plans).map(([id,plan]) => {
           const current = account?.tier === id;
-          return <article key={id} className={"panel flex flex-col gap-4 p-6 " + (current || (!account && id === "team") ? "ring-2 ring-violet-600" : "")}>
+          return <article key={id} className={"panel flex flex-col gap-4 p-6 " + (current ? "ring-2 ring-violet-600" : "")}>
             <div className="flex flex-wrap items-center justify-between gap-1">
               <h3 className="text-xl font-bold">{names[id]}</h3>
               {current && <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-800">Current plan</span>}
@@ -32,8 +27,7 @@ export function Pricing({ account, busy, checkout }) {
             <div><strong className="text-3xl tracking-tight">{price.format(plan.price)}</strong><span className="text-sm text-slate-500"> / month</span></div>
             <p className="flex-1 text-sm text-slate-600">{description[id]}</p>
             <p className="flex items-center gap-2 text-sm font-semibold"><Check size={16} className="text-violet-700"/>Up to {plan.seats} active members</p>
-            {!account ? <a className={id === "team" ? choice : quiet} href="/?signup=start">Start free</a> :
-              checkout && id !== "free" && !current && <button className={choice} disabled={busy || !account.checkout_enabled || account.used > plan.seats}
+            {checkout && id !== "free" && !current && <button className={choice} disabled={busy || !account.checkout_enabled || account.used > plan.seats}
                 onClick={() => checkout(id)}>Choose {names[id]}</button>}
           </article>;
         })}
@@ -63,6 +57,13 @@ export default function Billing() {
     } finally { setBusy(false); }
   }
   useEffect(() => { run(); }, []);
+  if (account && !account.limits_enabled) {
+    return <section className="panel mx-auto max-w-5xl space-y-3 p-6">
+      <h2 className="text-3xl font-bold">Free early access</h2>
+      <p>Your workspace is free during early access.</p>
+      <p className="text-sm text-slate-600">Active members: {account.used}</p>
+    </section>;
+  }
   const open = account && !["free","cancelled","completed","expired"].includes(account.status);
   const paid = account?.tier !== "free";
   return <div className="mx-auto max-w-5xl space-y-5">

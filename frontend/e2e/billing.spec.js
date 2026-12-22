@@ -11,10 +11,10 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await server.close(); });
 
-async function mock(page, role) {
+async function mock(page, role, pilot = true) {
   const user = {id:1,organization_id:1,role,username:"member",display_name:"Member",status:"ACTIVE",is_active:true};
   if (role) await page.addInitScript(() => localStorage.setItem("cloudsentinel_token", "test"));
-  const account = {tier:"free",used:2,seats:5,checkout_enabled:true,limits_enabled:true,status:"free"};
+  const account = {tier:"free",used:2,seats:5,checkout_enabled:pilot,limits_enabled:pilot,status:"free"};
   await page.route("**/api/**", route => {
     const req = route.request();
     const path = new URL(req.url()).pathname.slice(5);
@@ -33,14 +33,19 @@ async function mock(page, role) {
   await page.goto(origin);
 }
 
-test("public prices and no payment fields on mobile", async ({page}) => {
+test("mobile landing offers free early access", async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await mock(page);
-  await page.getByText("Pricing",{exact:true}).click();
-  await expect(page.getByText("₹1,499")).toBeVisible();
-  await expect(page.getByText("₹699")).toBeVisible();
-  await expect(page.locator("#pricing input")).toHaveCount(0);
-  expect(await page.locator("#pricing").evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+  await expect(page.getByRole("link",{name:"Join free early access"})).toHaveAttribute("href","/?signup=start");
+  await expect(page.getByText("₹699")).toHaveCount(0);
+});
+
+test("early-access admins see no checkout options", async ({page}) => {
+  await mock(page, "ADMIN", false);
+  await page.getByRole("button",{name:"Billing",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Free early access"})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Choose/})).toHaveCount(0);
+  await expect(page.getByText(/Razorpay/)).toHaveCount(0);
 });
 
 test("admin checkout stays free until confirmation, then accepts cancellation", async ({page}) => {
