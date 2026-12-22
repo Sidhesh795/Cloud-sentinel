@@ -81,3 +81,18 @@ def test_reenroll_rotates_secret_same_device(client, admin_headers):
     _, _, b = _enroll(client, admin_headers)
     assert a.json()["device_id"] == b.json()["device_id"]
     assert client.post("/api/agent/heartbeat", json={}, headers={"Authorization": f"Bearer {a.json()['device_secret']}"}).status_code == 401
+
+
+def test_pair_command_uses_enrolled_secret(monkeypatch, capsys):
+    from agent import cli
+
+    monkeypatch.setattr(cli, "load_config", lambda: {"server": "https://example.test", "device_secret": "csd_test"})
+
+    def send(server, path, body, secret):
+        assert (server, path, body, secret) == ("https://example.test", "/agent/pair", {}, "csd_test")
+        return {"code": "test-code"}
+
+    monkeypatch.setattr(cli, "post", send)
+    assert cli.main(["pair"]) == 0
+    output = capsys.readouterr().out
+    assert "test-code" in output and "csd_test" not in output

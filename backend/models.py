@@ -86,6 +86,8 @@ class Device(Base):
     location: Mapped[str] = mapped_column(String(120), nullable=False)
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    pairing_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    pairing_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     credential_hash: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
     credential_issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

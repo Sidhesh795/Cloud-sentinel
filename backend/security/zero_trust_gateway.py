@@ -64,16 +64,24 @@ def _latest_telemetry(user: models.User):
     return max(user.telemetry, key=lambda item: item.timestamp)
 
 
-def assess_current_context(db: Session, user_id: int, live: bool = False) -> tuple[models.User, models.Device | None, RiskAssessment, list[models.SecurityTag]]:
+def assess_current_context(db: Session, user_id: int, live: bool = False, *, bound_device_id: int | None = None) -> tuple[models.User, models.Device | None, RiskAssessment, list[models.SecurityTag]]:
     user = _load_user(db, user_id)
-    device = primary_device(user)
-    telemetry = _latest_telemetry(user)
+    if bound_device_id is not None:
+        device = next((d for d in user.devices if d.id == bound_device_id and d.status != "REVOKED"
+                       and d.organization_id == user.organization_id), None)
+        if device is None:
+            raise HTTPException(status_code=403, detail="Device unavailable")
+        telemetry = max((t for t in user.telemetry if t.device_id == device.id),
+                        key=lambda t: t.timestamp, default=None)
+    else:
+        device = primary_device(user)
+        telemetry = _latest_telemetry(user)
     anomaly = None
     if live:
         from backend.security.behavior import live_context
 
         telemetry, anomaly = live_context(db, user, device)
-    if telemetry is None and DEMO_MODE:
+    if telemetry is None and DEMO_MODE and bound_device_id is None:
         from backend.data.seed import upsert_baseline_telemetry, upsert_device
 
         if not device:
@@ -120,12 +128,13 @@ def evaluate_access(
     action: str,
     persist: bool = True,
     live: bool = False,
+    bound_device_id: int | None = None,
 ) -> GatewayDecision:
     subject = db.get(models.User, user_id)
     if subject is None:
         raise HTTPException(status_code=404, detail="User not found")
     application = _load_application(db, application_id, subject.organization_id)
-    user, device, risk, tags = assess_current_context(db, user_id, live=live)
+    user, device, risk, tags = assess_current_context(db, user_id, live=live, bound_device_id=bound_device_id)
     policy = evaluate_policy(
         user=user,
         risk=risk,

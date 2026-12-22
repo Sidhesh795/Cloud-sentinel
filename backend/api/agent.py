@@ -3,7 +3,7 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
@@ -138,11 +138,30 @@ def enroll(payload: AgentEnrollRequest, db: Session = Depends(get_db)) -> AgentE
     device.agent_version = payload.agent_version
     device.status = "ONLINE"
     device.last_seen = now
+    device.pairing_hash = device.pairing_expires = None
     device.credential_hash = _hash(secret)
     device.credential_issued_at = now
     user.device_id = device.device_id
     db.commit()
     return AgentEnrollResponse(device_id=device.device_id, device_secret=secret, heartbeat_seconds=HEARTBEAT_SECONDS)
+
+
+@router.post("/pair", dependencies=[Depends(ip_limit("agent-pair", "RL_MFA_PER_MIN"))])
+def issue_pairing_code(response: Response, device: models.Device = Depends(get_current_device),
+                       db: Session = Depends(get_db)) -> dict:
+    code = secrets.token_urlsafe(16)
+    # Do not issue a code for an enrollment rotated during this request.
+    issued = db.query(models.Device).filter_by(
+        id=device.id, credential_hash=device.credential_hash,
+    ).filter(models.Device.status != "REVOKED").update(
+        {"pairing_hash": _hash(code), "pairing_expires": _now() + timedelta(minutes=2)},
+        synchronize_session=False,
+    )
+    if issued != 1:
+        raise HTTPException(401, "Device credential changed")
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"code": code}
 
 
 @router.post("/heartbeat", response_model=DeviceHeartbeatResponse)
@@ -175,6 +194,7 @@ def revoke_device(
     device = query.first()
     if device is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
+    device.pairing_hash = device.pairing_expires = None
     device.credential_hash = None
     device.status = "REVOKED"
     _audit_device_event(db, device, "DEVICE_REVOKED", f"{device.device_name or device.device_id} revoked by {admin.username}.")

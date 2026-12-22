@@ -85,3 +85,19 @@ def test_client_ip_trusted_hops(monkeypatch):
     assert client_ip(R) == "6.6.6.6"
     monkeypatch.setattr(config, "TRUSTED_PROXY_HOPS", 3)
     assert client_ip(R) == "10.0.0.1"
+
+
+def test_render_login_counts_one_visitor_across_proxy_paths(client, monkeypatch):
+    monkeypatch.setenv("RENDER_SERVICE_ID", "srv-dbf1v9qvcj2c73ehu5a0")
+    monkeypatch.setattr(config, "RL_LOGIN_PER_MIN", 2)
+    limiter.reset()
+    try:
+        for hop, expected in enumerate((422, 422, 429), 1):
+            headers = {"CF-Connecting-IP": "192.0.2.10", "X-Forwarded-For": f"192.0.2.{hop}"}
+            r = client.anon.post("/api/auth/login", json={}, headers=headers)
+            assert r.status_code == expected
+        assert int(r.headers["Retry-After"]) > 0
+        headers["CF-Connecting-IP"] = "192.0.2.11"
+        assert client.anon.post("/api/auth/login", json={}, headers=headers).status_code == 422
+    finally:
+        limiter.reset()

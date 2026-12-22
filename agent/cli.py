@@ -80,6 +80,13 @@ def cmd_enroll(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pair(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    reply = post(validate_server(cfg["server"]), "/agent/pair", {}, cfg["device_secret"])
+    print("Gateway pairing code (valid for 2 minutes, keep private):", reply["code"])
+    return 0
+
+
 def cmd_once(args: argparse.Namespace) -> int:
     print(json.dumps(collect(), indent=2))
     return 0
@@ -129,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--name")
     e.add_argument("--quiet", action="store_true")
     e.set_defaults(func=cmd_enroll)
+    sub.add_parser("pair", help="Pair this device with a gateway login").set_defaults(func=cmd_pair)
     sub.add_parser("once", help="Print collected posture without sending").set_defaults(func=cmd_once)
     r = sub.add_parser("run")
     r.add_argument("--posture-interval", type=int, default=300)

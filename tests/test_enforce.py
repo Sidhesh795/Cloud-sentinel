@@ -61,9 +61,27 @@ def test_gateway_cookie_works_and_is_not_an_api_token(client):
     assert client.get("/api/auth/me", headers={"authorization": f"Bearer {cookie}"}).status_code == 401
 
 
+def _pair_code(client):
+    from backend.api.agent import _hash
+    with TestingSessionLocal() as db:
+        device = db.query(models.Device).first()
+        device.credential_hash = _hash("csd_fixture")
+        db.commit()
+    response = client.post("/api/agent/pair", headers={"Authorization": "Bearer csd_fixture"})
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    return response.json()["code"]
+
+
 def test_stale_or_revoked_device_blocked_when_required(client, monkeypatch):
     monkeypatch.setattr(config, "REQUIRE_AGENT_DEVICE", True)
+    monkeypatch.setattr(config, "LIVE_BEHAVIOR", True)
     h = _bearer(_login(client))
+    assert client.get("/api/enforce/verify", headers=h).status_code == 403
+    assert client.post("/api/enforce/session", headers=h).status_code == 403
+    body = {"pairing_code": _pair_code(client)}
+    assert client.post("/api/enforce/session", headers=h, json=body).status_code == 204
+    assert client.post("/api/enforce/session", headers=h, json=body).status_code == 403
+    h = _bearer(client.cookies["cs_session"])
     assert client.get("/api/enforce/verify", headers=h).status_code == 200
     with TestingSessionLocal() as db:
         d = db.query(models.Device).first()
@@ -111,3 +129,49 @@ def test_host_mapping_is_owned_and_visible_after_save(client):
         assert client.put(f"/api/enforce/applications/{owned_id}/host", json={"upstream_host": value}).status_code == 204
         assert client.get(f"/api/applications/{owned_id}").json()["upstream_host"] == value
     assert client.put(f"/api/enforce/applications/{shared_id}/host", json={"upstream_host": "shared.test"}).status_code == 404
+
+
+def test_pairing_owner_expiry_and_rotation(client, monkeypatch):
+    monkeypatch.setattr(config, "REQUIRE_AGENT_DEVICE", True)
+    monkeypatch.setattr(config, "LIVE_BEHAVIOR", True)
+    body = {"pairing_code": _pair_code(client)}
+    other = _bearer(_login(client, "other", "OtherPass12345"))
+    assert client.post("/api/enforce/session", headers=other, json=body).status_code == 403
+    h = _bearer(_login(client))
+    with TestingSessionLocal() as db:
+        d = db.query(models.Device).first()
+        assert d.pairing_hash and d.pairing_hash != body["pairing_code"]
+        d.pairing_expires = datetime.now(timezone.utc) - timedelta(seconds=1)
+        db.commit()
+    assert client.post("/api/enforce/session", headers=h, json=body).status_code == 403
+    body["pairing_code"] = _pair_code(client)
+    assert client.post("/api/enforce/session", headers=h, json=body).status_code == 204
+    with TestingSessionLocal() as db:
+        db.query(models.Device).first().credential_hash = "a" * 64
+        db.commit()
+    assert client.get("/api/enforce/verify", headers=_bearer(client.cookies["cs_session"])).status_code == 403
+
+
+def test_browser_uses_paired_device_even_with_newer_agent(client, monkeypatch):
+    monkeypatch.setattr(config, "REQUIRE_AGENT_DEVICE", True)
+    monkeypatch.setattr(config, "LIVE_BEHAVIOR", True)
+    monkeypatch.setattr(config, "ENFORCE_CACHE_SECONDS", 120)
+    browser = client.anon
+    page = browser.post("/api/enforce/login", data={"username": "developer01", "password": "CloudDemo123!"})
+    assert "Pair this device" in page.text
+    assert browser.get("/api/enforce/verify", headers=H).status_code == 403
+    code = _pair_code(client)
+    assert browser.post("/api/enforce/pair", data={"pairing_code": code}).status_code == 200
+    with TestingSessionLocal() as db:
+        d = db.query(models.Device).first()
+        db.add(models.Device(organization_id=d.organization_id, user_id=d.user_id, device_id="NEWER",
+                             credential_hash="b" * 64, os="Windows", os_version="11",
+                             trusted_device=True, os_compliant=True, av_active=True, location="Pune"))
+        db.commit()
+    assert browser.get("/api/enforce/verify", headers=H).status_code == 200
+    with TestingSessionLocal() as db:
+        d = db.query(models.Device).filter_by(device_id="DEV-DEV-001").one()
+        assert db.query(models.Telemetry).filter_by(device_id=d.id).count()
+        d.posture_status = "UNKNOWN"
+        db.commit()
+    assert browser.get("/api/enforce/verify", headers=H).status_code == 403

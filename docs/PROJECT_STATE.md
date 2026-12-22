@@ -26,7 +26,7 @@ APP_ENV, DEMO_MODE, JWT_SECRET, DATABASE_URL, ALLOWED_ORIGINS, COOKIE_DOMAIN, RE
 3. (Done in phase 6) Rate limiting; Redis backend still TODO for multi-worker.
 4. Live behavior state (request hits) is in-process memory; use Redis for multi-worker. Data-volume feature is always 0 (proxy doesn't measure bytes).
 5. (Done in phase 8) MongoDB path removed.
-6. Browser sessions are not bound to a specific device (verify uses user's most recent device).
+6. When REQUIRE_AGENT_DEVICE is enabled, gateway sessions require an enrolled agent pairing code. See AGENT_INSTALL.md for rollout and limitations.
 7. (Done in phase 8) Anomaly model trains in-process at startup; no pickle.
 8. Phase 9 adds a LocalSystem service, machine-scope DPAPI credential storage, Security Center antivirus inventory with Defender fallback, and an optionally signed Windows executable. Real-Windows VM acceptance, a trusted signing certificate, and MSI packaging remain open.
 9. Verify the Phase 7 operations workflows on staging.

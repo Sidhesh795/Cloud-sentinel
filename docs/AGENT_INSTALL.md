@@ -57,3 +57,15 @@ Expected output includes `STATE` of `RUNNING`, `PASS crash recovery with a new P
 ```
 
 Uninstall removes the SCM registration. Revoke the device credential before decommissioning the machine. Signing certificate procurement, VM acceptance and MSI packaging are outstanding.
+
+## Pair a gateway session
+
+Apply the database migration with `alembic upgrade head` and distribute the updated agent before requiring pairing. Existing unpaired sessions need a new gateway sign-in when `REQUIRE_AGENT_DEVICE=true`. Keep `LIVE_BEHAVIOR=true` for live devices or provide telemetry for each paired device.
+
+1. Sign in at `/api/enforce/login` and complete MFA if prompted.
+2. On the enrolled computer, run `cloudsentinel-agent.exe pair` in an administrator terminal or `python -m agent pair` from the agent source. Keep the existing credential file permissions intact.
+3. Enter the code on the gateway pairing page within two minutes. Generating another code replaces the previous one. Keep codes out of logs and chat.
+
+API clients send the user access token as a bearer token and a JSON body containing `pairing_code` to `POST /api/enforce/session`. Use the returned HttpOnly cookie on gateway requests. A user bearer token alone cannot authorize protected resources when pairing is required.
+
+The gateway checks the paired enrollment and its posture on every request. Re-enrollment or revocation invalidates the binding. MFA step-up preserves it. Pairing establishes access to an agent code at sign-in. It cannot prevent someone from relaying that code or replaying a copied session cookie. Per-request proof of possession would require additional client support.

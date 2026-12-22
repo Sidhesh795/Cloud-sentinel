@@ -37,9 +37,11 @@ def create_access_token(subject: str, expires_delta: timedelta | None = None, mf
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def create_gateway_token(subject: str, mfa_at: int | None = None, *, version: int = 0) -> str:
+def create_gateway_token(subject: str, mfa_at: int | None = None, *, version: int = 0, binding: str | None = None) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=SESSION_MINUTES)
     payload = {"sub": subject, "v": version, "aud": "gateway", "exp": expire}
+    if binding:
+        payload["binding"] = binding
     if mfa_at:
         payload["mfa_at"] = mfa_at
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
@@ -80,6 +82,11 @@ def username_from_token(token: str, db: Session) -> str | None:
     """Accepts a gateway session token or a regular access token."""
     payload = _payload(token)
     return _current_subject(db, payload)
+
+
+def gateway_binding(token: str) -> str | None:
+    payload = _payload(token) or {}
+    return payload.get("binding") if payload.get("aud") == "gateway" else None
 
 
 def mfa_at_from_token(token: str) -> int | None:

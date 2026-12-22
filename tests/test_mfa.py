@@ -163,3 +163,26 @@ def test_enforce_login_form_flow(client, enrolled):
     good = client.anon.post("/api/enforce/login/mfa", data={"mfa_token": tok, "code": _code(secret, 1), "next": ""})
     assert good.status_code == 200 and "cs_session" in good.headers["set-cookie"]
 
+
+
+def test_stepup_preserves_agent_binding(client, enrolled, monkeypatch):
+    from backend.api.agent import _hash
+    from backend.auth.auth import gateway_binding, mfa_at_from_token
+
+    monkeypatch.setattr(enforce.config, "REQUIRE_AGENT_DEVICE", True)
+    _, codes = enrolled
+    with TestingSessionLocal() as db:
+        db.query(models.Device).first().credential_hash = _hash("csd_test")
+        db.commit()
+    browser = client.anon
+    page = browser.post("/api/enforce/login", data={"username": "developer01", "password": "CloudDemo123!"})
+    pending = page.text.split('name=mfa_token value="')[1].split('"')[0]
+    page = browser.post("/api/enforce/login/mfa", data={"mfa_token": pending, "code": codes[0]})
+    assert "Pair this device" in page.text
+    code = client.post("/api/agent/pair", headers={"Authorization": "Bearer csd_test"}).json()["code"]
+    assert browser.post("/api/enforce/pair", data={"pairing_code": code}).status_code == 200
+    cookie = browser.cookies["cs_session"]
+    binding = gateway_binding(cookie)
+    assert binding and mfa_at_from_token(cookie)
+    assert browser.post("/api/enforce/stepup", data={"code": codes[1]}).status_code == 200
+    assert gateway_binding(browser.cookies["cs_session"]) == binding

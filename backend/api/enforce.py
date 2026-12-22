@@ -1,3 +1,4 @@
+import hashlib
 import html
 import logging
 import time
@@ -13,6 +14,7 @@ from backend import config, models
 from backend.auth.auth import (
     authenticate_user,
     create_gateway_token,
+    gateway_binding,
     create_mfa_pending_token,
     mfa_at_from_token,
     require_admin_or_security,
@@ -23,7 +25,7 @@ from backend.database import get_db
 from backend.security import mfa
 from backend.security.behavior import record_hit, record_login
 from backend.security.ratelimit import ip_limit, limiter, username_blocked, username_failed
-from backend.security.zero_trust_gateway import evaluate_access, primary_device
+from backend.security.zero_trust_gateway import evaluate_access
 
 router = APIRouter(prefix="/enforce", tags=["enforcement"])
 logger = logging.getLogger("uvicorn.error")
@@ -61,8 +63,36 @@ def _reply(code: int, decision: str, reason: str, **extra: str) -> Response:
     return Response(status_code=code, headers=headers)
 
 
-def _device_gate(user: models.User) -> str | None:
-    device = primary_device(user)
+def _binding(device: models.Device) -> str:
+    identity = f"{device.device_id}:{device.credential_hash}"
+    return hashlib.sha256(identity.encode()).hexdigest()
+
+
+def _bound_device(user: models.User, binding: str | None) -> models.Device | None:
+    return next((d for d in user.devices if d.credential_hash and d.status != "REVOKED"
+                 and d.organization_id == user.organization_id and _binding(d) == binding), None)
+
+
+def _consume_pairing(db: Session, user: models.User, code: str) -> str:
+    digest = hashlib.sha256(code.strip().encode()).hexdigest()
+    device = next((d for d in user.devices if d.pairing_hash == digest and d.credential_hash
+                   and d.status != "REVOKED" and d.organization_id == user.organization_id), None)
+    if device is None or _device_gate(device):
+        raise HTTPException(403, "Pairing failed. Check agent status and request a new code.")
+    binding = _binding(device)
+    # One conditional write makes concurrent redemption single-use across workers.
+    used = db.query(models.Device).filter_by(
+        id=device.id, user_id=user.id, organization_id=user.organization_id,
+        credential_hash=device.credential_hash, pairing_hash=digest,
+    ).filter(models.Device.status != "REVOKED", models.Device.pairing_expires > datetime.now(timezone.utc)).update(
+        {"pairing_hash": None, "pairing_expires": None}, synchronize_session=False)
+    if used != 1:
+        raise HTTPException(403, "Invalid or expired pairing code")
+    db.commit()
+    return binding
+
+
+def _device_gate(device: models.Device | None) -> str | None:
     if device is None:
         return "No enrolled device"
     seen = device.last_seen if device.last_seen.tzinfo else device.last_seen.replace(tzinfo=timezone.utc)
@@ -87,8 +117,10 @@ def verify(request: Request, db: Session = Depends(get_db)) -> Response:
         return _reply(401, "AUTH_REQUIRED", "Authentication required")
     if app.organization_id is not None and user.organization_id != app.organization_id:
         return _reply(403, "DENY", "Resource belongs to another organization")
-    if config.REQUIRE_AGENT_DEVICE:
-        problem = _device_gate(user)
+    binding = gateway_binding(token)
+    device = _bound_device(user, binding) if binding else None
+    if config.REQUIRE_AGENT_DEVICE or binding:
+        problem = _device_gate(device)
         if problem:
             return _reply(403, "DENY", problem)
 
@@ -98,12 +130,13 @@ def verify(request: Request, db: Session = Depends(get_db)) -> Response:
     action = _action(request)
     record_hit(user.id, app.id)
     mfa_ok = bool(user.mfa_enabled and mfa_at_from_token(token))
-    key = (user.id, app.id, action, mfa_ok)
+    key = (user.id, app.id, action, mfa_ok, binding)
     hit = _cache.get(key)
-    if hit and time.monotonic() - hit[0] < config.ENFORCE_CACHE_SECONDS:
+    if not binding and hit and time.monotonic() - hit[0] < config.ENFORCE_CACHE_SECONDS:
         return Response(status_code=hit[1], headers=hit[2])
     try:
-        gd = evaluate_access(db, user_id=user.id, application_id=app.id, action=action, persist=True, live=config.LIVE_BEHAVIOR)
+        gd = evaluate_access(db, user_id=user.id, application_id=app.id, action=action, persist=True, live=config.LIVE_BEHAVIOR,
+                             bound_device_id=device.id if device else None)
         d = gd.policy
     except HTTPException as exc:
         logger.warning("enforce evaluation failed: %s", exc.detail)
@@ -125,7 +158,8 @@ def verify(request: Request, db: Session = Depends(get_db)) -> Response:
         **mfa_hint,
         **({"X-CloudSentinel-User": user.username, "X-CloudSentinel-Risk": str(d.risk_score)} if allowed else {}),
     )
-    _cache[key] = (time.monotonic(), response.status_code, dict(response.headers))
+    if not binding:
+        _cache[key] = (time.monotonic(), response.status_code, dict(response.headers))
     return response
 
 
@@ -151,20 +185,32 @@ def set_upstream_host(
     clear_cache()
 
 
-def _set_cookie(response: Response, user: models.User, mfa_at: int | None = None) -> None:
+def _set_cookie(response: Response, user: models.User, mfa_at: int | None = None, binding: str | None = None) -> None:
     response.set_cookie(
-        COOKIE, create_gateway_token(user.username, version=user.auth_version, mfa_at=mfa_at), max_age=config.SESSION_MINUTES * 60,
+        COOKIE, create_gateway_token(user.username, version=user.auth_version, mfa_at=mfa_at, binding=binding), max_age=config.SESSION_MINUTES * 60,
         httponly=True, secure=config.IS_PRODUCTION, samesite="lax", domain=config.COOKIE_DOMAIN,
     )
 
 
-@router.post("/session", status_code=status.HTTP_204_NO_CONTENT)
-def create_session(request: Request, response: Response, db: Session = Depends(get_db)) -> None:
+class PairingRequest(BaseModel):
+    pairing_code: str = Field(default="", max_length=64)
+
+
+@router.post("/session", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(ip_limit("pair", "RL_MFA_PER_MIN"))])
+def create_session(request: Request, response: Response, body: PairingRequest | None = None, db: Session = Depends(get_db)) -> None:
     username = username_from_token(_token(request) or "", db)
     if not username:
         raise HTTPException(status_code=401, detail="Not authenticated")
     token = _token(request) or ""
-    _set_cookie(response, db.query(models.User).filter_by(username=username).one(), mfa_at=mfa_at_from_token(token))
+    user = db.query(models.User).filter_by(username=username).one()
+    binding = gateway_binding(token)
+    if body and body.pairing_code:
+        if binding:
+            raise HTTPException(403, "Sign in again to change devices")
+        binding = _consume_pairing(db, user, body.pairing_code)
+    elif config.REQUIRE_AGENT_DEVICE and not _bound_device(user, binding):
+        raise HTTPException(403, "Agent pairing required")
+    _set_cookie(response, user, mfa_at=mfa_at_from_token(token), binding=binding)
 
 
 def _safe_next(db: Session, target: str) -> str | None:
@@ -209,17 +255,37 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
         raise HTTPException(status_code=400, detail="Invalid redirect target")
     if user.mfa_enabled:
         return HTMLResponse(_MFA_FORM.format(action="/api/enforce/login/mfa", msg="", nxt=html.escape(next, quote=True), tok=create_mfa_pending_token(user.username, version=user.auth_version)))
-    response = RedirectResponse(destination, status_code=303) if destination else HTMLResponse("Signed in. You can close this tab.")
-    _set_cookie(response, user)
-    return response
+    return _finish(db, next, user, None)
 
 
-def _finish(db: Session, next: str, user: models.User, mfa_at: int) -> Response:
+@router.post("/pair", include_in_schema=False, dependencies=[Depends(ip_limit("pair", "RL_MFA_PER_MIN"))])
+def pair_browser(request: Request, pairing_code: str = Form(..., max_length=64),
+                 next: str = Form(""), db: Session = Depends(get_db)):
+    token = request.cookies.get(COOKIE, "")
+    username = username_from_token(token, db)
+    if not username or gateway_binding(token):
+        raise HTTPException(401, "Sign in again")
+    user = db.query(models.User).filter_by(username=username).one()
+    binding = _consume_pairing(db, user, pairing_code)
+    return _finish(db, next, user, mfa_at_from_token(token), binding)
+
+
+def _finish(db: Session, next: str, user: models.User, mfa_at: int | None,
+            binding: str | None = None) -> Response:
     destination = _safe_next(db, next) if next else None
     if next and destination is None:
         raise HTTPException(status_code=400, detail="Invalid redirect target")
     response = RedirectResponse(destination, status_code=303) if destination else HTMLResponse("Signed in. You can close this tab.")
-    _set_cookie(response, user, mfa_at=mfa_at)
+    if config.REQUIRE_AGENT_DEVICE and not binding:
+        response = HTMLResponse(f"""<!doctype html><meta charset=utf-8><title>Pair device</title>
+<body style="font-family:system-ui;max-width:380px;margin:12vh auto"><h2>Pair this device</h2>
+<p>Run <code>cloudsentinel-agent pair</code> as administrator on this device.
+Enter the private code within two minutes.</p>
+<form method=post action="/api/enforce/pair">
+<input type=hidden name=next value="{html.escape(next, quote=True)}">
+<label>Pairing code <input name=pairing_code type=password autocomplete=off required autofocus></label>
+<button>Pair and continue</button></form></body>""", headers={"Cache-Control": "no-store"})
+    _set_cookie(response, user, mfa_at=mfa_at, binding=binding)
     return response
 
 
@@ -262,4 +328,4 @@ def stepup_submit(request: Request, code: str = Form(...), next: str = Form(""),
         return HTMLResponse("<p>Too many attempts. Try again later.</p>", status_code=429)
     if not ok:
         return HTMLResponse(_MFA_FORM.format(action="/api/enforce/stepup", msg="<p style=color:#b00>Invalid code</p>", nxt=html.escape(next, quote=True), tok=""), status_code=401)
-    return _finish(db, next, user, int(time.time()))
+    return _finish(db, next, user, int(time.time()), gateway_binding(_token(request) or ""))
