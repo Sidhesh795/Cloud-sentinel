@@ -1,8 +1,8 @@
-import { ShieldCheck, UserCheck, KeyRound } from "lucide-react";
+import { UserCheck, KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Api } from "../services/api.js";
 
-export default function Login({ onLogin, onMfaVerify }) {
+export default function Login({ onLogin, onMfaVerify, embedded = false }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [demo, setDemo] = useState(false);
@@ -50,12 +50,10 @@ export default function Login({ onLogin, onMfaVerify }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className={embedded ? "flex justify-center" : "flex min-h-screen items-center justify-center px-4"}>
       <form onSubmit={submit} className="panel w-full max-w-md p-7">
         <div className="mb-7 flex items-center gap-3">
-          <div className="rounded-lg border border-violet-300/25 bg-violet-400/10 p-3 text-violet-800">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
+          <img alt="" width="44" height="44" src="/cloudsentinel-mark.svg" />
           <div>
             <h1 className="text-2xl font-black tracking-[0.12em] text-slate-900">CloudSentinel</h1>
             <p className="text-sm text-slate-600">AI-Powered Adaptive Zero Trust</p>

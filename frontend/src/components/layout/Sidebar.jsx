@@ -19,7 +19,7 @@ export default function Sidebar({ admin, current, operator, onNavigate }) {
   return (
     <aside className="flex h-screen overflow-y-auto w-64 shrink-0 flex-col border-r border-sentinel-border bg-sentinel-panel2 px-4 py-5">
       <div className="mb-8">
-        <div className="text-lg font-black tracking-[0.18em] text-slate-900">CLOUDSENTINEL</div>
+        <div className="flex items-center gap-2 text-xl font-bold text-slate-900"><img src="/cloudsentinel-mark.svg" alt="" width="30" height="30" />CloudSentinel</div>
         <div className="mt-1 text-xs uppercase tracking-[0.18em] text-violet-700">Zero Trust Control</div>
       </div>
       <nav className="space-y-1">
