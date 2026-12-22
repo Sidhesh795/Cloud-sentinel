@@ -27,6 +27,17 @@ export default function WorkspaceSignup() {
       setBusy(false);
     }
   }
+  if (!verifying && import.meta.env.VITE_WORKSPACE_SIGNUP_ENABLED !== "true") {
+    return <main className="mx-auto max-w-lg px-5 py-16 text-slate-900">
+      <a href="/" className="font-bold text-violet-800">CloudSentinel</a>
+      <section className="panel mt-6 space-y-5 p-7">
+        <h1 className="text-3xl font-bold">Workspace signup opens soon</h1>
+        <p>Early access is free. New organisations can register once verification emails are available.</p>
+        <a className="block font-semibold text-violet-800 underline" href="/?signin">Sign in to an existing workspace</a>
+        <a className="block text-violet-800 underline" href="/quickstart.html">Read the customer quickstart</a>
+      </section>
+    </main>;
+  }
   const field = "mt-1 block w-full rounded border border-sentinel-border bg-white p-3";
   return <main className="mx-auto max-w-lg px-5 py-16 text-slate-900">
     <a href="/product.html" className="font-bold text-violet-800">CloudSentinel</a>

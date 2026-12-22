@@ -36,7 +36,7 @@ async function mock(page, role, pilot = true) {
 test("mobile landing offers free early access", async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await mock(page);
-  await expect(page.getByRole("link",{name:"Join free early access"})).toHaveAttribute("href","/?signup=start");
+  await expect(page.getByRole("link",{name:"Free early access"})).toHaveAttribute("href","/?signup=start");
   await expect(page.getByText("₹699")).toHaveCount(0);
 });
 

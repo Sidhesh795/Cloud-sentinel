@@ -112,7 +112,7 @@ export default function Onboarding({ data, refresh, exit, bookmark, onStep }) {
   return <main className="min-h-screen bg-sentinel-bg px-4 py-6 text-sm text-slate-900 sm:py-12">
     <div className="mx-auto max-w-4xl">
       <header className="mb-6 flex items-center justify-between gap-4">
-        <strong className="text-lg font-black">CloudSentinel</strong>
+        <a href="/quickstart.html" target="_blank" rel="noreferrer" className="font-semibold text-violet-800 underline">Customer quickstart (opens a new tab)</a>
         <button className="flex items-center gap-1 font-semibold text-violet-800" disabled={busy} onClick={() => move(index, true)}>Resume later <X size={16}/></button>
       </header>
       <section className="panel overflow-hidden">
@@ -135,15 +135,16 @@ export default function Onboarding({ data, refresh, exit, bookmark, onStep }) {
           </>}
           {step === "team" && <>
             <p>{active.length} active members. Invitations grant employee access only.</p>
-            <AccountForm mode="invite"/>
+            {import.meta.env.VITE_WORKSPACE_SIGNUP_ENABLED === "true" ? <AccountForm mode="invite"/> : <p>Email invitations are paused. Select Continue to enroll a device for an existing active member.</p>}
           </>}
           {step === "agent" && <AgentDownload/>}
           {step === "device" && <>
             <p>Choose the device owner. Copy the token privately and paste it at the PowerShell prompt. On Windows, credentials are encrypted with DPAPI in the protected ProgramData folder.</p>
             <Enrollment users={data.users}/>
             <pre className="whitespace-pre-wrap break-all rounded-lg bg-slate-900 p-4 text-white">py -m agent enroll --server {api.defaults.baseURL}{"\n"}py -m agent run</pre>
-            <p>Keep the terminal open to send posture updates. Enrolled devices · {stats?.enrolled ?? "Checking…"}</p>
+            <p>Keep the terminal open to send posture updates. Check Devices → Last Seen for a recent heartbeat. Enrolled devices · {stats?.enrolled ?? "Checking…"}</p>
           </>}
+          {step === "device" && <button className={secondary} onClick={refresh}>Refresh workspace</button>}
           {step === "application" && <ApplicationSetup apps={apps} refresh={refresh}/>}
           {step === "policy" && <>
             <p>Base policy for employees by risk and resource sensitivity. Device posture, security tags and the requested action can change the final decision. Administrators use separate rules.</p>

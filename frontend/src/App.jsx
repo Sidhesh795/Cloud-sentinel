@@ -293,7 +293,7 @@ function PublicHome(props) {
           <h1 className="text-5xl font-bold leading-tight md:text-7xl">Access that changes with device risk.</h1>
           <p className="my-6 max-w-2xl text-xl">Protect internal applications with a gateway that checks device health, user activity and resource sensitivity on each access decision.</p>
           <p className="mb-4 text-slate-700">Early access is free. Email verification for new companies is pending sender-domain setup.</p>
-          <a className="inline-block rounded-md bg-violet-700 px-5 py-3 font-semibold text-white" href="/?signup=start">Join free early access</a>
+          <a className="inline-block rounded-md bg-violet-700 px-5 py-3 font-semibold text-white" href="/?signup=start">Free early access</a>
           <a className="ml-4 inline-block py-3 text-violet-800 underline" href="/product.html">See how access decisions work</a>
         </header>
 
