@@ -1,3 +1,4 @@
+import { Logout } from "../components/layout/Session.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, CheckCircle2, Fingerprint, Laptop, Menu, ShieldCheck, X } from "lucide-react";
 import "./public-home.css";
@@ -39,7 +40,7 @@ function Terrain() {
 }
 
 function Brand() {
-  return <a className="wordmark" href="/"><img src="/cloudsentinel-mark.svg" alt="" />CloudSentinel</a>;
+  return <a className="wordmark" href="/?home"><img src="/cloudsentinel-mark.svg" alt="" />CloudSentinel</a>;
 }
 
 function Preview() {
@@ -59,7 +60,7 @@ function Preview() {
         {["Read", "Delete"].map(name => <button key={name} aria-pressed={action === name}
           onClick={() => setAction(name)}>{name}</button>)}
       </div>
-      <div className={reading ? "result" : "result challenge"} aria-live="polite">
+      <div key={action} className={reading ? "result" : "result challenge"} aria-live="polite">
         {reading ? <CheckCircle2/> : <Fingerprint/>}
         <div><strong>{reading ? "Allow" : "MFA required"}</strong>
           <p>{reading ? "The employee can view the report." : "Verify identity before deleting the report."}</p>
@@ -69,7 +70,7 @@ function Preview() {
   </section>;
 }
 
-export default function PublicHome() {
+export default function PublicHome({ signedIn = false }) {
   const [expanded, setExpanded] = useState(false);
   return <main className="landing">
     <div className="night">
@@ -78,7 +79,10 @@ export default function PublicHome() {
         <div id="public-links" className={expanded ? "links expanded" : "links"} onClick={() => setExpanded(false)}>
           <a href="#preview">Product</a><a href="#decisions">Audit trail</a><a href="/quickstart.html">Quickstart</a>
         </div>
-        <a className="signin" href="/?signin">Sign in <ArrowUpRight size={17}/></a>
+        <div className="session-links">
+          <a className="signin" href="/?signin">{signedIn ? "Workspace" : "Sign in"} <ArrowUpRight size={17}/></a>
+          {signedIn && <Logout/>}
+        </div>
         <button className="menu" aria-label="Navigation" aria-controls="public-links" aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}>{expanded ? <X/> : <Menu/>}</button>
       </nav>
@@ -103,6 +107,6 @@ export default function PublicHome() {
         <tr><td>23:29:20</td><td>Delete</td><td>19</td><td>MFA required</td></tr></tbody>
       </table>
     </section>
-    <footer className="night"><div className="wrap"><Brand/><a href="/quickstart.html">Customer quickstart</a><a href="/?signin">Sign in</a></div></footer>
+    <footer className="night"><div className="wrap"><Brand/><a href="/quickstart.html">Customer quickstart</a><a href="/?signin">{signedIn ? "Workspace" : "Sign in"}</a></div></footer>
   </main>;
 }

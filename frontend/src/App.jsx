@@ -36,6 +36,19 @@ export default function App() {
   const admin = currentUser?.role?.trim().toUpperCase() === "ADMIN";
   const operator = ["ADMIN", "SECURITY_ANALYST", "ANALYST"].includes(currentUser?.role?.trim().toUpperCase());
   const token = getToken();
+  const home = new URLSearchParams(location.search).has("home");
+
+  useEffect(() => {
+    function syncSession() {
+      if (getToken() !== token) window.location.replace("/");
+    }
+    window.addEventListener("storage", syncSession);
+    window.addEventListener("pageshow", syncSession);
+    return () => {
+      window.removeEventListener("storage", syncSession);
+      window.removeEventListener("pageshow", syncSession);
+    };
+  }, [token]);
 
   const loadAll = useCallback(async (preferredUserId, options = {}) => {
     const request = ++requestId.current;
@@ -119,7 +132,7 @@ export default function App() {
   const simulation = useSimulation({ selectedUserId, refreshData: loadAll });
 
   useEffect(() => {
-    if (!token || /[?&](signup|account)=/.test(location.search)) {
+    if (home || !token || /[?&](signup|account)=/.test(location.search)) {
       setLoading(false);
       return;
     }
@@ -254,6 +267,7 @@ export default function App() {
   const mode = new URLSearchParams(location.search).get("account");
   if (["forgot", "reset", "accept"].includes(mode)) return <AccountLinks mode={mode} />;
   if (new URLSearchParams(location.search).has("signup")) return <WorkspaceSignup />;
+  if (home) return <PublicHome signedIn={Boolean(token)} />;
   if (!currentUser && !getToken() && location.hash !== "#signin" && !new URLSearchParams(location.search).has("signin")) return <PublicHome />;
   if (!currentUser && !getToken()) return <Login onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
 
@@ -268,7 +282,7 @@ export default function App() {
   }
 
   return (
-    <AppShell admin={admin} operator={operator} page={page} onNavigate={navigate} applications={data?.applications || []} organization={data?.organization}>
+    <AppShell user={currentUser} admin={admin} operator={operator} page={page} onNavigate={navigate} organization={data?.organization}>
       {currentUser && <WorkspaceBar page={page} data={loading ? null : data} navigate={navigate} canBack={route.depth > 0} operator={operator} />}
       {loading && <LoadingBlock />}
       {!loading && error && <ErrorBlock message={error} />}

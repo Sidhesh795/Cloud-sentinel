@@ -132,3 +132,12 @@
   .landing table,.landing th { font-size: 12px; }
   .landing footer .wordmark { width: 100%; }
 }
+
+.landing .session-links { display: flex; align-items: center; gap: 12px; }
+.landing .workspace-logout { background: transparent; border-color: #ffffff60; color: white; }
+.landing .workspace-logout:hover { background: #233858; }
+@media(max-width: 600px) {
+  .landing .topbar:has(.workspace-logout) { flex-wrap: wrap; height: auto; padding-block: 12px; }
+  .landing .session-links:has(.workspace-logout) { order: 3; width: 100%; justify-content: space-between; }
+  .landing .session-links .signin { margin-left: 0; }
+}

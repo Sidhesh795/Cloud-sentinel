@@ -1,3 +1,4 @@
+import { HomeLink, Logout } from "../components/layout/Session.jsx";
 import { useEffect, useState } from "react";
 import { ArrowRight, Download, X } from "lucide-react";
 import { api } from "../services/api";
@@ -111,7 +112,8 @@ export default function Onboarding({ data, refresh, exit, bookmark, onStep }) {
 
   return <main className="min-h-screen bg-sentinel-bg px-4 py-6 text-sm text-slate-900 sm:py-12">
     <div className="mx-auto max-w-4xl">
-      <header className="mb-6 flex items-center justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <HomeLink/><Logout/>
         <a href="/quickstart.html" target="_blank" rel="noreferrer" className="font-semibold text-violet-800 underline">Customer quickstart (opens a new tab)</a>
         <button className="flex items-center gap-1 font-semibold text-violet-800" disabled={busy} onClick={() => move(index, true)}>Resume later <X size={16}/></button>
       </header>

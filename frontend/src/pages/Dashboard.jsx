@@ -20,9 +20,16 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
 
   return (
     <div className="space-y-5">
+      <section className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <Metric icon={Users} label="Total Users" value={data.users.length} />
+        <Metric icon={AlertTriangle} label="High Risk Users" value={highRiskUsers} tone="text-orange-800" />
+        <Metric icon={Database} label="Blocked Resources" value={matrix.length ? blocked : "—"} tone="text-red-800" />
+        <Metric icon={Shield} label="Active Incidents" value={events.filter((e) => ["HIGH", "CRITICAL"].includes(e.severity)).length} tone="text-violet-800" />
+      </section>
+
       <section className="grid xl:grid-cols-[1.15fr_1.4fr] gap-5">
         <div className="panel p-5">
-          <div className="mb-4 flex items-start justify-between">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="metric-label">Current Security Context</div>
               <h2 className="mt-1 text-xl font-bold text-slate-900">{selected?.display_name || "No user selected"}</h2>
@@ -34,7 +41,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
         </div>
 
         <div className="panel p-5">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="metric-label">Application Access</div>
               <h2 className="mt-1 text-xl font-bold text-slate-900">Resource-Level Enforcement</h2>
@@ -46,13 +53,6 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
       </section>
 
       {data.canUseSimulation && <SimulationPanel simulation={simulation} data={data} />}
-
-      <section className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <Metric icon={Users} label="Total Users" value={data.users.length} />
-        <Metric icon={AlertTriangle} label="High Risk Users" value={highRiskUsers} tone="text-orange-800" />
-        <Metric icon={Database} label="Blocked Resources" value={matrix.length ? blocked : "—"} tone="text-red-800" />
-        <Metric icon={Shield} label="Active Incidents" value={events.filter((e) => ["HIGH", "CRITICAL"].includes(e.severity)).length} tone="text-violet-800" />
-      </section>
 
       <section className="grid xl:grid-cols-3 gap-5">
         <div className="panel p-5">
@@ -130,7 +130,7 @@ export default function Dashboard({ data, onSelectUser, onDecisionSelect, simula
 
 function Metric({ icon: Icon, label, value, tone = "text-slate-900" }) {
   return (
-    <div className="panel p-4">
+    <div className="panel dashboard-metric p-4">
       <div className="flex items-center justify-between">
         <div>
           <div className="metric-label">{label}</div>

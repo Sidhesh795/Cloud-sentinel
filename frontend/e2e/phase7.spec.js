@@ -61,7 +61,7 @@ test("employee can open self-service views before telemetry arrives", async ({ p
   for (const name of ["Agent Enrollment", "Host Mapping", "Behavior Review"])
     await expect(page.getByRole("button", { name })).toHaveCount(0);
   await page.getByRole("button", { name: "Users", exact: true }).click();
-  await expect(page.getByText("taylor")).toBeVisible();
+  await expect(page.getByRole("main").getByText("taylor")).toBeVisible();
   await expect(page.getByTitle("Edit user")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Add User" })).toHaveCount(0);
   expect(requests.filter(path => /^(admin|agent|enforce|intelligence|simulation)\//.test(path))).toEqual([]);

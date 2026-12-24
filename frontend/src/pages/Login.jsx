@@ -52,13 +52,13 @@ export default function Login({ onLogin, onMfaVerify, embedded = false }) {
   return (
     <div className={embedded ? "flex justify-center" : "flex min-h-screen items-center justify-center px-4"}>
       <form onSubmit={submit} className="panel w-full max-w-md p-7">
-        <div className="mb-7 flex items-center gap-3">
+        <a href="/" className="mb-7 flex items-center gap-3" aria-label="CloudSentinel home">
           <img alt="" width="44" height="44" src="/cloudsentinel-mark.svg" />
           <div>
             <h1 className="text-2xl font-black tracking-[0.12em] text-slate-900">CloudSentinel</h1>
             <p className="text-sm text-slate-600">AI-Powered Adaptive Zero Trust</p>
           </div>
-        </div>
+        </a>
 
         {demo && !mfaToken && <div className="mb-5 rounded-md border border-violet-500/20 bg-violet-500/10 p-3 text-xs text-violet-800">
           <div className="font-semibold mb-1 flex items-center gap-1.5 text-violet-800">

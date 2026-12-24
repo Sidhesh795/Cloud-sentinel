@@ -13,7 +13,12 @@ test.afterAll(async () => { await server.close(); });
 
 async function mock(page, role, pilot = true) {
   const user = {id:1,organization_id:1,role,username:"member",display_name:"Member",status:"ACTIVE",is_active:true};
-  if (role) await page.addInitScript(() => localStorage.setItem("cloudsentinel_token", "test"));
+  if (role) await page.addInitScript(() => {
+    if (!sessionStorage.getItem("fixtureStarted")) {
+      localStorage.setItem("cloudsentinel_token", "test");
+      sessionStorage.setItem("fixtureStarted", "true");
+    }
+  });
   const account = {tier:"free",used:2,seats:5,checkout_enabled:pilot,limits_enabled:pilot,status:"free"};
   await page.route("**/api/**", route => {
     const req = route.request();
@@ -67,3 +72,20 @@ test("employee has no billing controls", async ({page}) => {
   await expect(page.getByText("User Risk Monitor")).toBeVisible();
   await expect(page.getByRole("button",{name:"Billing"})).toHaveCount(0);
 });
+
+for (const role of ["ADMIN", "EMPLOYEE", "ANALYST"]) {
+  test(role + " can visit home, return to the workspace and log out", async ({page}) => {
+    if (role === "EMPLOYEE") await page.setViewportSize({width:390,height:844});
+    await mock(page, role);
+    await expect(page.getByText("User Risk Monitor")).toBeVisible();
+    await page.getByRole("link", {name:"CloudSentinel home"}).click();
+    await page.getByRole("link", {name:"Workspace",exact:true}).first().click();
+    await expect(page.getByText("User Risk Monitor")).toBeVisible();
+    await page.getByRole("button", {name:"Log out"}).click();
+    await expect(page.getByText("Explore a decision")).toBeVisible();
+    await page.goBack();
+    await page.reload();
+    await expect(page.getByText("User Risk Monitor")).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("cloudsentinel_token"))).toBeNull();
+  });
+}
