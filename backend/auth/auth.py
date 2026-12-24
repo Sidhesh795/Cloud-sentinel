@@ -1,3 +1,5 @@
+import hashlib
+from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -31,7 +33,7 @@ def create_access_token(subject: str, expires_delta: timedelta | None = None, mf
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    payload = {"sub": subject, "v": version, "exp": expire}
+    payload = {"sub": subject, "v": version, "exp": expire, "jti": uuid4().hex}
     if mfa_at:
         payload["mfa_at"] = mfa_at
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
@@ -78,9 +80,16 @@ def _current_subject(db: Session, payload: dict | None) -> str | None:
     ).scalar()
 
 
+def access_digest(token: str) -> str:
+    # Fingerprint the signed input, including for older tokens without a jti.
+    return hashlib.sha256(token.rsplit(".", 1)[0].encode()).hexdigest()
+
+
 def username_from_token(token: str, db: Session) -> str | None:
     """Accepts a gateway session token or a regular access token."""
     payload = _payload(token)
+    if payload and not payload.get("aud") and db.get(models.RevokedAccessToken, access_digest(token)):
+        return None
     return _current_subject(db, payload)
 
 
@@ -162,7 +171,7 @@ def get_current_user(
             detail="Invalid authentication credentials",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
-    if not username:
+    if not username or db.get(models.RevokedAccessToken, access_digest(credentials.credentials)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",

@@ -73,6 +73,8 @@ function Preview() {
 export default function PublicHome({ signedIn = false }) {
   const [expanded, setExpanded] = useState(false);
   return <main className="landing">
+    {new URLSearchParams(location.search).get("logout") === "unconfirmed" &&
+      <p role="alert" className="bg-amber-50 p-4 text-center text-amber-950">Signed out in this browser. The server could not confirm logout. Your session token may remain valid until it expires.</p>}
     <div className="night">
       <nav className="wrap topbar" aria-label="Main navigation">
         <Brand/>

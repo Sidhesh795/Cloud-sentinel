@@ -81,7 +81,10 @@ for (const role of ["ADMIN", "EMPLOYEE", "ANALYST"]) {
     await page.getByRole("link", {name:"CloudSentinel home"}).click();
     await page.getByRole("link", {name:"Workspace",exact:true}).first().click();
     await expect(page.getByText("User Risk Monitor")).toBeVisible();
+    const logout = page.waitForRequest(request =>
+      request.method() === "POST" && request.url().endsWith("/api/auth/logout"));
     await page.getByRole("button", {name:"Log out"}).click();
+    expect((await logout).headers().authorization).toBe("Bearer test");
     await expect(page.getByText("Explore a decision")).toBeVisible();
     await page.goBack();
     await page.reload();
@@ -89,3 +92,10 @@ for (const role of ["ADMIN", "EMPLOYEE", "ANALYST"]) {
     expect(await page.evaluate(() => localStorage.getItem("cloudsentinel_token"))).toBeNull();
   });
 }
+
+test("admin can find the registration pause from Organization", async ({page}) => {
+  await mock(page, "ADMIN");
+  await page.getByRole("button", {name:"Organization", exact:true}).click();
+  await page.getByRole("link", {name:"Add organization"}).click();
+  await expect(page.getByText("Workspace signup opens soon")).toBeVisible();
+});

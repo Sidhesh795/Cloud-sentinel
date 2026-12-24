@@ -11,6 +11,12 @@ export default function Organization({ data, onSetup }) {
           {org.setup_step === "finished" ? "Review setup" : org.setup_step ? "Resume setup" : "Start setup"}
         </button>
       </div>}
+      {onSetup && <div className="panel space-y-2 p-5">
+        <a href="/?signup=start" className="focus-ring inline-block font-semibold text-blue-800 underline">Add organization</a>
+        <p className="text-sm text-slate-600">{import.meta.env.VITE_WORKSPACE_SIGNUP_ENABLED === "true"
+          ? "Register a separate workspace with a new administrator email."
+          : "New workspace registration is paused until verification emails are available."}</p>
+      </div>}
       <div className="panel p-5">
         <div className="metric-label">Organization</div>
         <h2 className="mt-1 text-2xl font-bold text-slate-900">{org?.name || "Organization unavailable"}</h2>
