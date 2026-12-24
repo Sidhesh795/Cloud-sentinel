@@ -13,7 +13,7 @@ test("dashboard supports simulation and reset without browser console errors", a
   });
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await page.goto("http://127.0.0.1:5173");
+  await page.goto("http://127.0.0.1:5173/?signin");
   await page.getByLabel("Username").fill("developer01");
   await page.getByLabel("Password").fill("CloudDemo123!");
   await page.getByRole("button", { name: "Enter Control Center" }).click();
@@ -54,7 +54,7 @@ for (const viewport of [
 ]) {
   test(`dashboard fits viewport ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto("http://127.0.0.1:5173");
+    await page.goto("http://127.0.0.1:5173/?signin");
     await page.getByLabel("Username").fill("developer01");
     await page.getByLabel("Password").fill("CloudDemo123!");
     await page.getByRole("button", { name: "Enter Control Center" }).click();

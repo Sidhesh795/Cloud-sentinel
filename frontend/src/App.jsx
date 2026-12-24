@@ -254,7 +254,7 @@ export default function App() {
   const mode = new URLSearchParams(location.search).get("account");
   if (["forgot", "reset", "accept"].includes(mode)) return <AccountLinks mode={mode} />;
   if (new URLSearchParams(location.search).has("signup")) return <WorkspaceSignup />;
-  if (!currentUser && !getToken() && !new URLSearchParams(location.search).has("signin")) return <PublicHome onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
+  if (!currentUser && !getToken() && location.hash !== "#signin" && !new URLSearchParams(location.search).has("signin")) return <PublicHome />;
   if (!currentUser && !getToken()) return <Login onLogin={handleLogin} onMfaVerify={handleMfaVerify} />;
 
   if (admin && data?.organization && page === "Setup") {
